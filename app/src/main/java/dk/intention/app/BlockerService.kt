@@ -48,6 +48,7 @@ class BlockerService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        Recap.schedule(this)
         handler.removeCallbacks(tick)
         handler.post(tick)
     }
