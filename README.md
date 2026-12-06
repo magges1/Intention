@@ -1,30 +1,76 @@
-# Intention
+# Intention 📵
 
-Begrænser apps som Instagram og Facebook til et fast antal åbninger pr. periode, med en fast varighed pr. åbning, og blokerer dem helt i faste perioder (fx morgen og aften).
+Gratis Android-app, der hjælper dig med at bruge Instagram, Facebook, TikTok og lignende med vilje i stedet for på autopilot.
 
-## Download
+- **Begræns antal åbninger:** fx 2 gange om dagen, 10 minutter ad gangen.
+- **Bloker helt** i faste perioder, fx morgen og aften.
+- **Streaks 🔥:** hvor mange dage i træk du har holdt dig til din intention.
+- **Ugeoversigt** over åbninger og tid, plus en **widget** til hjemmeskærmen.
 
-**[Intention.apk](https://github.com/magges1/Intention/releases/download/latest/Intention.apk)** – altid den nyeste version.
+Når du åbner en app, du har begrænset, spørger Intention først: *"Vil du bruge en åbning? 1 af 2 tilbage."*
 
-## Sådan virker det
+---
 
-- Når du åbner en app på listen, lægger Intention sin egen skærm over den: "Vil du bruge en åbning? 1 af 2 tilbage".
-- Trykker du **Åbn**, får du appen i den valgte tid. Når tiden er gået, kommer skærmen tilbage inden for få sekunder.
-- Perioden er rullende: "2 × 10 min pr. døgn" betyder højst 2 åbninger inden for de seneste 24 timer.
-- I en blokeringsperiode kan ingen apps åbnes, og en igangværende session lukker, når perioden starter.
+## Sådan installerer du den (ca. 5 minutter)
 
-Blokeringen bruger Androids tilgængelighedstjeneste ligesom BePresent. Intention ser kun, hvilken app der er åben, ikke hvad der står på skærmen.
+### 1. Sæt Play Protect på pause
+Google blokerer apps, der ikke kommer fra Play Butik, når de beder om den tilladelse, Intention skal bruge. Derfor skal du slå scanningen fra, mens du installerer:
 
-## Opsætning
+1. Åbn **Play Butik**.
+2. Tryk på dit **profilbillede** øverst til højre → **Play Protect**.
+3. Tryk på **⚙️ tandhjulet** øverst til højre.
+4. Slå **Scan apps med Play Protect** **fra**.
 
-1. Installer `Intention.apk` (tillad installation fra ukendte kilder).
-2. Åbn Intention → **Slå til** → find Intention under Tilgængelighed (evt. under "Downloadede apps") og slå den til.
-   - Står der **"Begrænset indstilling"**: gå til Appinfo for Intention → **⋮** øverst til højre → **Tillad begrænsede indstillinger**, og prøv igen.
-3. Tryk **Tillad** på kortet om baggrundsaktivitet, hvis det vises.
-4. Tilføj Instagram, Facebook osv. (der er søgning i listen), sæt grænser, og tilføj blokeringsperioder.
-5. Afinstaller BePresent eller slå den fra, så de to ikke kæmper.
+### 2. Hent appen
+1. Åbn dette link på telefonen: **[Hent Intention.apk](https://github.com/magges1/Intention/releases/download/latest/Intention.apk)**
+2. Hvis telefonen advarer om filen, så vælg **Hent alligevel**.
 
-## Byg selv
+### 3. Installer
+1. Åbn den hentede fil (træk notifikationen ned, eller find den i **Filer → Downloads**).
+2. Spørger telefonen, om browseren må installere apps, så tryk **Indstillinger** → slå **Tillad fra denne kilde** til → gå tilbage.
+3. Tryk **Installer**.
 
-GitHub Actions bygger APK'en ved hvert push og lægger den under release-tagget `latest`.
-Lokalt: åbn mappen i Android Studio og vælg **Build → Build APK(s)**.
+### 4. Slå Play Protect til igen
+Gentag trin 1, men slå **Scan apps med Play Protect** **til** igen.
+
+### 5. Slå blokeringen til
+1. Åbn **Intention**, og tryk **Slå til**.
+2. Find **Intention** under Tilgængelighed (ofte under **Downloadede apps** eller **Installerede apps**), og slå den til.
+3. **Er den grå, eller står der "Begrænset indstilling"?**
+   Gå tilbage til Intention → tryk **Åbn Appinfo** → **⋮** øverst til højre → **Tillad begrænsede indstillinger**. Prøv så igen.
+4. Vises kortet om baggrundsaktivitet, så tryk **Tillad**. Ellers kan telefonen lukke blokeringen for at spare strøm.
+
+### 6. Vælg dine apps
+1. Tryk **+ Tilføj app**, og søg fx efter Instagram.
+2. Vælg antal åbninger, periode og minutter pr. åbning → **Gem**.
+3. Vil du have blokeringsperioder (fx 21:00–07:00), så tryk **+ Tilføj periode**.
+
+Færdig! Prøv at åbne Instagram. Nu spørger Intention først. 🎉
+
+**Widget:** Tryk længe på hjemmeskærmen → **Widgets** → **Intention**.
+
+---
+
+## Opdateringer
+Intention giver selv besked, når der er en ny version. Tryk **Hent opdatering** i appen, og følg de tre trin på kortet. Ligesom ved installationen skal Play Protect på pause et øjeblik.
+
+## Ofte stillede spørgsmål
+
+**Er det sikkert?**
+Koden er åben, så alle kan se den her på siden. Intention ser kun, *hvilken* app der er åben, ikke hvad der står på skærmen. Den sender ingen data nogen steder hen. Den eneste forbindelse til internettet er tjekket for opdateringer.
+
+**Hvorfor skal jeg slå Play Protect fra?**
+Appen er ikke i Play Butik. Google blokerer automatisk apps uden for butikken, der bruger tilgængelighedsfunktionen, fordi svindlere misbruger den. Slå det til igen bagefter.
+
+**Hvad bryder min streak?**
+Hvis du lemper en grænse, sletter en blokeringsperiode eller slår blokeringen fra. At bruge dine åbninger er helt okay.
+
+**Instagram blinker kort, før Intention dukker op?**
+Det er normalt. Android lader først apps reagere, når en app er åbnet. BePresent og lignende apps gør det samme.
+
+**Hvordan sletter jeg den?**
+Afinstaller den som enhver anden app.
+
+---
+
+<sub>For udviklere: GitHub Actions bygger APK'en ved hvert push og udgiver den under release-tagget `latest`. Lokalt: åbn mappen i Android Studio → **Build → Build APK(s)**.</sub>
