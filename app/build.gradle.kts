@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Set by GitHub Actions (-PversionCode=<run number>) so every build is a newer version.
+val buildNumber = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
+
 android {
     namespace = "dk.intention.app"
     compileSdk = 34
@@ -12,13 +15,27 @@ android {
         applicationId = "dk.intention.app"
         minSdk = 28
         targetSdk = 34
-        versionCode = 2
-        versionName = "2.0"
+        versionCode = buildNumber
+        versionName = "1.$buildNumber"
+    }
+
+    // Same key for every build, so new versions install over the old one.
+    signingConfigs {
+        create("fixed") {
+            storeFile = file("intention.keystore")
+            storePassword = "intention"
+            keyAlias = "intention"
+            keyPassword = "intention"
+        }
     }
 
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("fixed")
         }
     }
 

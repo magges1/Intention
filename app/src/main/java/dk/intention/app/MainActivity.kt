@@ -51,17 +51,25 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
     private var blockerOn by mutableStateOf(false)
     private var batteryOk by mutableStateOf(true)
     private var appState by mutableStateOf(AppState())
+    private var newVersion by mutableStateOf<Int?>(null)
+    private var currentVersion = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        currentVersion = Updater.currentVersion(this)
         refresh()
+        checkForUpdate(manual = false)
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -79,6 +87,10 @@ class MainActivity : ComponentActivity() {
                         onRemoveBlock = ::removeBlock,
                         loadApps = ::launchableApps,
                         iconFor = { appIcon(this, it) },
+                        currentVersion = currentVersion,
+                        newVersion = newVersion,
+                        onDownloadUpdate = ::downloadUpdate,
+                        onCheckUpdate = { checkForUpdate(manual = true) },
                     )
                 }
             }
@@ -94,6 +106,25 @@ class MainActivity : ComponentActivity() {
         blockerOn = isBlockerEnabled()
         batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
         appState = Store.load(this)
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        lifecycleScope.launch {
+            val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
+            when {
+                latest == null -> if (manual) toast("Kunne ikke tjekke for opdatering")
+                latest > currentVersion -> newVersion = latest
+                else -> {
+                    newVersion = null
+                    if (manual) toast("Du har den nyeste version")
+                }
+            }
+        }
+    }
+
+    private fun downloadUpdate() {
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.APK_URL)))
+        toast("Åbn filen, når den er hentet, og tryk Installer")
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
@@ -197,6 +228,10 @@ private fun MainScreen(
     onRemoveBlock: (BlockWindow) -> Unit,
     loadApps: () -> List<Pair<String, String>>,
     iconFor: (String) -> ImageBitmap?,
+    currentVersion: Int,
+    newVersion: Int?,
+    onDownloadUpdate: () -> Unit,
+    onCheckUpdate: () -> Unit,
 ) {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -218,6 +253,9 @@ private fun MainScreen(
     ) {
         item {
             Text("Intention", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        }
+        if (newVersion != null) {
+            item { UpdateCard(newVersion, onDownloadUpdate) }
         }
         item { BlockerCard(blockerOn, onEnableBlocker, onOpenAppInfo) }
         if (!batteryOk) {
@@ -257,6 +295,12 @@ private fun MainScreen(
         item {
             OutlinedButton(onClick = onAddBlock, modifier = Modifier.fillMaxWidth()) {
                 Text("+ Tilføj periode")
+            }
+        }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Version 1.$currentVersion", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onCheckUpdate) { Text("Søg efter opdatering") }
             }
         }
     }
@@ -321,6 +365,20 @@ private fun BlockerCard(on: Boolean, onEnable: () -> Unit, onAppInfo: () -> Unit
                 )
                 TextButton(onClick = onAppInfo) { Text("Åbn Appinfo") }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateCard(version: Int, onDownload: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Ny version klar (1.$version)")
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(onClick = onDownload) { Text("Hent opdatering") }
         }
     }
 }

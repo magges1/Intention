@@ -23,10 +23,12 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }}
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk Intention.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Intention.apk
+          echo "${{ github.run_number }}" > version.txt
 
       - uses: actions/upload-artifact@v4
         with:
@@ -40,6 +42,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Intention.apk \
+          gh release create latest Intention.apk version.txt \
             --title "Intention (seneste build)" \
             --notes "Bygget fra ${GITHUB_SHA::7}. Download Intention.apk på telefonen og installer."
