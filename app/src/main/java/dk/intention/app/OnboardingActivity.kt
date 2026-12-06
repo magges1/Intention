@@ -20,6 +20,10 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -43,6 +47,36 @@ import kotlin.math.roundToInt
 /** First-run intro: age, screen time now, the years it costs, the goal, and the years you get back. */
 class OnboardingActivity : ComponentActivity() {
 
+    /** Screen time read from the phone's own history, once allowed. */
+    private var fetched by mutableStateOf<UsageHistory.Result?>(null)
+    private var waitingForAccess = false
+
+    override fun onResume() {
+        super.onResume()
+        if (waitingForAccess && UsageHistory.hasAccess(this)) {
+            waitingForAccess = false
+            fetch()
+        }
+    }
+
+    private fun fetch() {
+        val r = UsageHistory.averageDaily(this)
+        if (r == null) {
+            android.widget.Toast.makeText(this, "Telefonen har ingen historik endnu – brug skyderen", android.widget.Toast.LENGTH_LONG).show()
+        }
+        fetched = r
+    }
+
+    private fun requestFetch() {
+        if (UsageHistory.hasAccess(this)) {
+            fetch()
+        } else {
+            waitingForAccess = true
+            android.widget.Toast.makeText(this, "Find Intention og slå \"Tillad brugsadgang\" til", android.widget.Toast.LENGTH_LONG).show()
+            UsageHistory.openSettings(this)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -56,6 +90,8 @@ class OnboardingActivity : ComponentActivity() {
                             startAge = existing?.age ?: 30,
                             startBaseline = existing?.baselineMin ?: 240,
                             startGoal = existing?.goalMin,
+                            fetched = fetched,
+                            onFetch = ::requestFetch,
                             onDone = { age, baseline, goal ->
                                 Profile.save(this@OnboardingActivity, Profile.Data(age, baseline, goal, existing?.startDay ?: today()))
                                 finish()
@@ -69,11 +105,26 @@ class OnboardingActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Intro(startAge: Int, startBaseline: Int, startGoal: Int?, onDone: (Int, Int, Int) -> Unit) {
+private fun Intro(
+    startAge: Int,
+    startBaseline: Int,
+    startGoal: Int?,
+    fetched: UsageHistory.Result?,
+    onFetch: () -> Unit,
+    onDone: (Int, Int, Int) -> Unit,
+) {
     var step by rememberSaveable { mutableIntStateOf(0) }
     var age by rememberSaveable { mutableIntStateOf(startAge) }
     var baseline by rememberSaveable { mutableIntStateOf(startBaseline) }
     var goal by rememberSaveable { mutableIntStateOf(startGoal ?: roundTo15(startBaseline / 2)) }
+
+    // When the phone's history arrives, use it as the baseline.
+    LaunchedEffect(fetched) {
+        fetched?.let {
+            baseline = roundTo15(it.minutesPerDay).coerceIn(15, 720)
+            goal = roundTo15(baseline / 2).coerceAtMost(baseline)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -99,7 +150,16 @@ private fun Intro(startAge: Int, startBaseline: Int, startGoal: Int?, onDone: (I
                         }
                         2 -> {
                             Title("Hvor meget tid bruger du på telefonen om dagen?")
-                            Body("Et ærligt skøn. Du kan tjekke det under Digital trivsel.")
+                            if (fetched != null) {
+                                Body("Dit snit de sidste ${fetched.days} dage, fra telefonens egen statistik. Juster gerne.")
+                            } else {
+                                Body("Hent dit faktiske snit fra telefonen – eller giv et ærligt skøn.")
+                                OutlinedButton(
+                                    onClick = onFetch,
+                                    border = onGradientBorder,
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                                ) { Text("📱 Hent fra telefonen") }
+                            }
                             Big(shortDuration(baseline))
                             WhiteSlider(baseline.toFloat(), 15f..720f, steps = 46) {
                                 baseline = roundTo15(it.roundToInt())
@@ -108,7 +168,7 @@ private fun Intro(startAge: Int, startBaseline: Int, startGoal: Int?, onDone: (I
                         }
                         3 -> {
                             val years = Profile.yearsOnScreen(age, baseline.toDouble())
-                            Body("I resten af dit liv svarer det til")
+                            Body(if (fetched != null) "Med dit snit på ${shortDuration(baseline)} om dagen svarer det i resten af dit liv til" else "I resten af dit liv svarer det til")
                             Big(yearsText(years))
                             Body("foran en skærm. Det er ${Profile.percentOfAwake(baseline.toDouble())} % af den tid, du er vågen.")
                         }
