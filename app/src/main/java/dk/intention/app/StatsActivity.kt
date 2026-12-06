@@ -45,7 +45,7 @@ class StatsActivity : ComponentActivity() {
         val days = (6 downTo 0).map { today - it }
 
         setContent {
-            MaterialTheme {
+            IntentionTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),

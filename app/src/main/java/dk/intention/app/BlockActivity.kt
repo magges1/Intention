@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -45,6 +52,7 @@ class BlockActivity : ComponentActivity() {
     private var pkg by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         pkg = intent.getStringExtra(EXTRA_PKG)
 
@@ -53,10 +61,12 @@ class BlockActivity : ComponentActivity() {
         })
 
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    val p = pkg
-                    if (p != null) BlockScreen(p, onOpen = { openApp(p) }, onClose = ::close)
+            IntentionTheme {
+                Box(modifier = Modifier.fillMaxSize().background(HeroGradient)) {
+                    CompositionLocalProvider(LocalContentColor provides Color.White) {
+                        val p = pkg
+                        if (p != null) BlockScreen(p, onOpen = { openApp(p) }, onClose = ::close)
+                    }
                 }
             }
         }
@@ -110,7 +120,7 @@ class BlockActivity : ComponentActivity() {
             }
             Text(
                 app?.label ?: pkg,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
             )
             if (app != null && app.streak() > 0) {
@@ -120,7 +130,7 @@ class BlockActivity : ComponentActivity() {
             Spacer(modifier = Modifier.height(24.dp))
 
             if (app == null) {
-                Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Luk") }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
                 return@Column
             }
 
@@ -132,11 +142,11 @@ class BlockActivity : ComponentActivity() {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
+                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) {
                         Text("Åbn i ${app.sessionMinutes} min")
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Nej tak") }
+                    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), border = onGradientBorder, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Nej tak") }
                 }
                 is Blocker.Status.Exhausted -> {
                     Text(
@@ -145,7 +155,7 @@ class BlockActivity : ComponentActivity() {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Luk") }
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
                 }
                 is Blocker.Status.Blocked -> {
                     Text(
@@ -154,7 +164,7 @@ class BlockActivity : ComponentActivity() {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Luk") }
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
                 }
                 is Blocker.Status.Active -> {
                     Text(
@@ -163,7 +173,7 @@ class BlockActivity : ComponentActivity() {
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth()) { Text("Fortsæt") }
+                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Fortsæt") }
                 }
             }
         }

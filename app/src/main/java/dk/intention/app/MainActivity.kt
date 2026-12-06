@@ -10,6 +10,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -65,6 +67,8 @@ class MainActivity : ComponentActivity() {
     private var newVersion by mutableStateOf<Int?>(null)
     private var currentVersion = 0
     private var justUpdated by mutableStateOf(false)
+    private var todayStats by mutableStateOf(Stats.Day())
+    private var weekSeconds by mutableStateOf(List(7) { 0 })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -74,31 +78,39 @@ class MainActivity : ComponentActivity() {
         meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
         checkForUpdate(manual = false)
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
-            MaterialTheme {
+            IntentionTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MainScreen(
-                        blockerOn = blockerOn,
-                        batteryOk = batteryOk,
-                        state = appState,
-                        onEnableBlocker = ::openAccessibilitySettings,
-                        onOpenAppInfo = ::openAppInfo,
-                        onFixBattery = ::requestBatteryExemption,
-                        onOpen = ::openApp,
-                        onSaveApp = ::saveApp,
-                        onRemoveApp = ::removeApp,
-                        onAddBlock = ::addBlock,
-                        onRemoveBlock = ::removeBlock,
-                        loadApps = ::launchableApps,
-                        iconFor = { appIcon(this, it) },
-                        currentVersion = currentVersion,
-                        newVersion = newVersion,
-                        onDownloadUpdate = ::downloadUpdate,
-                        onCheckUpdate = { checkForUpdate(manual = true) },
-                        onOpenPlayProtect = { openPlayProtect(this) },
-                        justUpdated = justUpdated,
-                        onDismissUpdated = { justUpdated = false },
-                        onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+                    Dashboard(
+                        DashboardModel(
+                            blockerOn = blockerOn,
+                            batteryOk = batteryOk,
+                            state = appState,
+                            today = todayStats,
+                            weekSeconds = weekSeconds,
+                            currentVersion = currentVersion,
+                            newVersion = newVersion,
+                            justUpdated = justUpdated,
+                        ),
+                        DashboardActions(
+                            onEnableBlocker = ::openAccessibilitySettings,
+                            onOpenAppInfo = ::openAppInfo,
+                            onFixBattery = ::requestBatteryExemption,
+                            onOpen = ::openApp,
+                            onSaveApp = ::saveApp,
+                            onRemoveApp = ::removeApp,
+                            onAddBlock = ::addBlock,
+                            onRemoveBlock = ::removeBlock,
+                            loadApps = ::launchableApps,
+                            iconFor = { appIcon(this, it) },
+                            onDownloadUpdate = ::downloadUpdate,
+                            onCheckUpdate = { checkForUpdate(manual = true) },
+                            onOpenPlayProtect = { openPlayProtect(this) },
+                            onDismissUpdated = { justUpdated = false },
+                            onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+                            onTick = ::refreshData,
+                        ),
                     )
                 }
             }
@@ -113,8 +125,19 @@ class MainActivity : ComponentActivity() {
     private fun refresh() {
         blockerOn = isBlockerEnabled()
         batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
-        appState = Store.load(this)
+        refreshData()
         IntentionWidget.update(this)
+    }
+
+    /** App state and today's / this week's numbers for the dashboard. */
+    private fun refreshData() {
+        appState = Store.load(this)
+        val tracked = appState.apps.map { it.pkg }.toSet()
+        val stats = Stats.load(this)
+        val t = today()
+        fun dayTotal(d: Long) = stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { acc, x -> acc + x }
+        todayStats = dayTotal(t)
+        weekSeconds = (6 downTo 0).map { dayTotal(t - it).seconds }
     }
 
     private fun checkForUpdate(manual: Boolean) {
@@ -168,7 +191,7 @@ class MainActivity : ComponentActivity() {
             Blocker.OpenResult.Exhausted -> toast("Ingen åbninger tilbage")
             is Blocker.OpenResult.Failed -> toast(result.message)
         }
-        appState = Store.load(this)
+        refreshData()
     }
 
     private fun saveApp(app: TrackedApp) {
@@ -223,321 +246,16 @@ class MainActivity : ComponentActivity() {
 
 // ------------------------------------------------------------------ UI
 
-private val HOUR_OPTIONS = listOf(1, 2, 3, 4, 6, 8, 12, 24)
-private val MINUTE_OPTIONS = listOf(1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120)
+internal val HOUR_OPTIONS = listOf(1, 2, 3, 4, 6, 8, 12, 24)
+internal val MINUTE_OPTIONS = listOf(1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120)
 
-private fun step(options: List<Int>, current: Int, dir: Int): Int {
+internal fun step(options: List<Int>, current: Int, dir: Int): Int {
     val idx = options.indexOfFirst { it >= current }.let { if (it == -1) options.lastIndex else it }
     return options[(idx + dir).coerceIn(0, options.lastIndex)]
 }
 
 @Composable
-private fun MainScreen(
-    blockerOn: Boolean,
-    batteryOk: Boolean,
-    state: AppState,
-    onEnableBlocker: () -> Unit,
-    onOpenAppInfo: () -> Unit,
-    onFixBattery: () -> Unit,
-    onOpen: (TrackedApp) -> Unit,
-    onSaveApp: (TrackedApp) -> Unit,
-    onRemoveApp: (TrackedApp) -> Unit,
-    onAddBlock: () -> Unit,
-    onRemoveBlock: (BlockWindow) -> Unit,
-    loadApps: () -> List<Pair<String, String>>,
-    iconFor: (String) -> ImageBitmap?,
-    currentVersion: Int,
-    newVersion: Int?,
-    onDownloadUpdate: () -> Unit,
-    onCheckUpdate: () -> Unit,
-    onOpenPlayProtect: () -> Unit,
-    justUpdated: Boolean,
-    onDismissUpdated: () -> Unit,
-    onOpenStats: () -> Unit,
-) {
-    var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(10_000)
-            tick = System.currentTimeMillis()
-        }
-    }
-    val now = maxOf(tick, System.currentTimeMillis())
-
-    var picking by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<TrackedApp?>(null) }
-    var confirmRemove by remember { mutableStateOf<TrackedApp?>(null) }
-    var confirmRemoveBlock by remember { mutableStateOf<BlockWindow?>(null) }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        item {
-            Text("Intention", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-        }
-        if (justUpdated) {
-            item { UpdatedCard(currentVersion, onOpenPlayProtect, onDismissUpdated) }
-        }
-        if (newVersion != null) {
-            item { UpdateCard(newVersion, onOpenPlayProtect, onDownloadUpdate) }
-        }
-        item { BlockerCard(blockerOn, onEnableBlocker, onOpenAppInfo) }
-        if (!batteryOk) {
-            item { BatteryCard(onFixBattery) }
-        }
-
-        item { Text("Apps", style = MaterialTheme.typography.titleLarge) }
-        if (state.apps.isEmpty()) {
-            item { Text("Ingen apps endnu. Tilføj fx Instagram.") }
-        }
-        items(items = state.apps, key = { it.pkg }) { app ->
-            AppCard(
-                app = app,
-                status = Blocker.status(state, app, now),
-                icon = iconFor(app.pkg),
-                onOpen = { onOpen(app) },
-                onEdit = { editing = app },
-                onRemove = { confirmRemove = app },
-            )
-        }
-        item {
-            OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("+ Tilføj app")
-            }
-        }
-        if (state.apps.isNotEmpty()) {
-            item {
-                Button(onClick = onOpenStats, modifier = Modifier.fillMaxWidth()) { Text("📊 Ugeoversigt") }
-            }
-        }
-
-        item { Text("Blokeringsperioder", style = MaterialTheme.typography.titleLarge) }
-        item {
-            Text(
-                "I disse perioder kan ingen af apps'ene åbnes – fx morgen og aften.",
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        items(state.blocks) { block ->
-            BlockRow(block, active = block.contains(Blocker.minuteOfDay(now)), onRemove = { confirmRemoveBlock = block })
-        }
-        item {
-            OutlinedButton(onClick = onAddBlock, modifier = Modifier.fillMaxWidth()) {
-                Text("+ Tilføj periode")
-            }
-        }
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Version 1.$currentVersion", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                TextButton(onClick = onCheckUpdate) { Text("Søg efter opdatering") }
-            }
-        }
-    }
-
-    if (picking) {
-        val apps = remember { loadApps() }
-        PickAppDialog(
-            apps = apps.filter { p -> state.apps.none { it.pkg == p.first } },
-            iconFor = iconFor,
-            onDismiss = { picking = false },
-            onPick = { pkg, label ->
-                picking = false
-                editing = TrackedApp(pkg, label)
-            },
-        )
-    }
-
-    confirmRemoveBlock?.let { block ->
-        AlertDialog(
-            onDismissRequest = { confirmRemoveBlock = null },
-            title = { Text("Slet ${block.label()}?") },
-            text = { Text("Det lemper dine intentioner, så alle streaks starter forfra.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onRemoveBlock(block)
-                    confirmRemoveBlock = null
-                }) { Text("Slet") }
-            },
-            dismissButton = { TextButton(onClick = { confirmRemoveBlock = null }) { Text("Annuller") } },
-        )
-    }
-
-    editing?.let { app ->
-        EditAppDialog(
-            initial = app,
-            isNew = state.apps.none { it.pkg == app.pkg },
-            onDismiss = { editing = null },
-            onSave = {
-                onSaveApp(it)
-                editing = null
-            },
-        )
-    }
-
-    confirmRemove?.let { app ->
-        AlertDialog(
-            onDismissRequest = { confirmRemove = null },
-            title = { Text("Fjern ${app.label}?") },
-            text = { Text("Appen kan derefter åbnes frit igen.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    onRemoveApp(app)
-                    confirmRemove = null
-                }) { Text("Fjern") }
-            },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Annuller") } },
-        )
-    }
-}
-
-@Composable
-private fun BlockerCard(on: Boolean, onEnable: () -> Unit, onAppInfo: () -> Unit) {
-    val color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color)) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            if (on) {
-                Text("Blokeringen er slået til.")
-            } else {
-                Text(
-                    "Blokeringen er slået fra. Slå Intention til under Tilgængelighed → Downloadede apps.",
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onEnable) { Text("Slå til") }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    "Står der \"Begrænset indstilling\"? Åbn Appinfo → ⋮ øverst til højre → Tillad begrænsede indstillinger, og prøv igen.",
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                TextButton(onClick = onAppInfo) { Text("Åbn Appinfo") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun UpdateCard(version: Int, onPlayProtect: () -> Unit, onDownload: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Ny version klar (1.$version)", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("1. Sæt Play Protect på pause: slå \"Scan apps med Play Protect\" fra.")
-            TextButton(onClick = onPlayProtect) { Text("Åbn Play Protect") }
-            Text("2. Hent opdateringen, åbn filen og tryk Installer.")
-            Button(onClick = onDownload) { Text("Hent opdatering") }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text("3. Slå scanning til igen bagefter.", style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun UpdatedCard(version: Int, onPlayProtect: () -> Unit, onDismiss: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Intention 1.$version er installeret. Husk at slå \"Scan apps med Play Protect\" til igen.")
-            Row {
-                TextButton(onClick = onPlayProtect) { Text("Åbn Play Protect") }
-                TextButton(onClick = onDismiss) { Text("Det er gjort") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BatteryCard(onFix: () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text("Tillad baggrundsaktivitet, så telefonen ikke lukker blokeringen.")
-            Spacer(modifier = Modifier.height(8.dp))
-            Button(onClick = onFix) { Text("Tillad") }
-        }
-    }
-}
-
-@Composable
-private fun AppCard(
-    app: TrackedApp,
-    status: Blocker.Status,
-    icon: ImageBitmap?,
-    onOpen: () -> Unit,
-    onEdit: () -> Unit,
-    onRemove: () -> Unit,
-) {
-    val (statusText, canOpen) = when (status) {
-        is Blocker.Status.Active -> "Åben – lukker kl. ${hhmm(status.until)}" to true
-        is Blocker.Status.Blocked -> "Blokeret til kl. ${hhmm(status.until)}" to false
-        is Blocker.Status.Available -> "${status.left}/${status.total} åbninger tilbage" to true
-        is Blocker.Status.Exhausted -> "0/${app.opensAllowed} – næste åbning kl. ${hhmm(status.nextAt)}" to false
-    }
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(40.dp))
-                    Spacer(modifier = Modifier.width(12.dp))
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(app.label, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        statusText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (canOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                    )
-                    Text(
-                        "${app.opensAllowed} × ${app.sessionMinutes} min ${periodText(app.windowHours)}",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    val sites = Web.domainsFor(app.pkg)
-                    if (sites.isNotEmpty()) {
-                        Text(
-                            "🌐 Også ${sites.first()} i browseren",
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                    val streak = app.streak()
-                    Text(
-                        "🔥 $streak ${if (streak == 1) "dag" else "dage"} i træk · rekord ${app.best()}",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                Button(onClick = onOpen, enabled = canOpen) { Text("Åbn") }
-            }
-            Row {
-                TextButton(onClick = onEdit) { Text("Rediger") }
-                TextButton(onClick = onRemove) { Text("Fjern") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BlockRow(block: BlockWindow, active: Boolean, onRemove: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val label = if (active) "${block.label()}  (aktiv nu)" else block.label()
-            Text(label, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRemove) { Text("Slet") }
-        }
-    }
-}
-
-@Composable
-private fun PickAppDialog(
+internal fun PickAppDialog(
     apps: List<Pair<String, String>>,
     iconFor: (String) -> ImageBitmap?,
     onDismiss: () -> Unit,
@@ -592,7 +310,7 @@ private fun PickAppDialog(
 }
 
 @Composable
-private fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () -> Unit, onSave: (TrackedApp) -> Unit) {
+internal fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () -> Unit, onSave: (TrackedApp) -> Unit) {
     var opens by remember { mutableIntStateOf(initial.opensAllowed) }
     var hours by remember { mutableIntStateOf(initial.windowHours) }
     var minutes by remember { mutableIntStateOf(initial.sessionMinutes) }
@@ -640,7 +358,7 @@ private fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () -> 
 }
 
 @Composable
-private fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun Stepper(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Column {
         Text(label, style = MaterialTheme.typography.labelLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
