@@ -47,6 +47,7 @@ class BlockActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_PKG = "pkg"
+        const val EXTRA_BROWSER = "browser"
     }
 
     private var pkg by mutableStateOf<String?>(null)
@@ -79,8 +80,21 @@ class BlockActivity : ComponentActivity() {
     }
 
     private fun close() {
-        goHome(this)
+        val browser = intent.getStringExtra(EXTRA_BROWSER)
+        if (browser == null || !leaveSite(browser)) goHome(this)
         finish()
+    }
+
+    /** Move the browser away from the blocked site, so the browser itself stays usable. */
+    private fun leaveSite(browser: String): Boolean = try {
+        startActivity(
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))
+                .setPackage(browser)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+        true
+    } catch (e: Exception) {
+        false
     }
 
     private fun openApp(p: String) {

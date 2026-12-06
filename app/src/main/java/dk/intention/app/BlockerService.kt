@@ -73,8 +73,12 @@ class BlockerService : AccessibilityService() {
 
         accountTime(now)
         currentPkg = if (browser) resolveBrowser(pkg, now) else pkg
+        currentBrowser = if (browser) pkg else null
         check(currentPkg)
     }
+
+    /** The browser in front, when [currentPkg] was resolved from a website. */
+    private var currentBrowser: String? = null
 
     private var lastUrlCheck = 0L
     private var lastBrowser: String? = null
@@ -101,8 +105,13 @@ class BlockerService : AccessibilityService() {
             null
         } else {
             Web.urlBarIds(browser).firstNotNullOfOrNull { id ->
-                root.findAccessibilityNodeInfosByViewId(id)
-                    .firstOrNull()?.text?.toString()?.takeIf { it.isNotBlank() }
+                val node = root.findAccessibilityNodeInfosByViewId(id).firstOrNull()
+                when {
+                    node == null -> null
+                    // The user is typing (and the browser may auto-complete "instagram.com"): not a visit yet.
+                    node.isFocused -> ""
+                    else -> node.text?.toString()?.takeIf { it.isNotBlank() }
+                }
             }
         }
     } catch (e: Exception) {
@@ -183,6 +192,7 @@ class BlockerService : AccessibilityService() {
         startActivity(
             Intent(this, BlockActivity::class.java)
                 .putExtra(BlockActivity.EXTRA_PKG, pkg)
+                .putExtra(BlockActivity.EXTRA_BROWSER, if (pkg == currentPkg) currentBrowser else null)
                 .addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or
                         Intent.FLAG_ACTIVITY_NO_ANIMATION or
