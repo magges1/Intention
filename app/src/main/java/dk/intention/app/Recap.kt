@@ -51,6 +51,7 @@ object Recap {
         if (prefs.getLong("lastDay", 0) == t) return
         val profile = Profile.load(ctx) ?: return
         val stats = Stats.load(ctx)
+        screenCache = ScreenTime.minutesByDay(ctx, (0..6).map { t - it })
 
         val message = if (LocalDate.ofEpochDay(t).dayOfWeek == DayOfWeek.SUNDAY) {
             weekly(ctx, profile, stats, t)
@@ -62,8 +63,10 @@ object Recap {
         prefs.edit().putLong("lastDay", t).apply()
     }
 
-    private fun screenMinutes(stats: Map<Long, Map<String, Stats.Day>>, day: Long): Int =
-        (stats[day]?.get(Stats.SCREEN)?.seconds ?: 0) / 60
+    private var screenCache: Map<Long, Int> = emptyMap()
+
+    @Suppress("UNUSED_PARAMETER")
+    private fun screenMinutes(stats: Map<Long, Map<String, Stats.Day>>, day: Long): Int = screenCache[day] ?: 0
 
     private fun daily(ctx: Context, p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, t: Long): Pair<String, String>? {
         val screen = screenMinutes(stats, t)

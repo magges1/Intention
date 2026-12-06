@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -28,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +51,7 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /** "Din uge": the week's win on top, screen time per day against the goal, your life, and each app. */
 class StatsActivity : ComponentActivity() {
@@ -66,16 +69,22 @@ class StatsActivity : ComponentActivity() {
 
         val appDays = days.map { d -> stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { x, y -> x + y } }
         val week = appDays.fold(Stats.Day()) { x, y -> x + y }
-        val screen = days.map { (stats[it]?.get(Stats.SCREEN)?.seconds ?: 0) / 60 }
-        val measured = screen.filter { it > 0 }
+        val byDay = ScreenTime.minutesByDay(this, days)
+        val screen = days.map { byDay[it] ?: 0 }
+        val measured = screen.dropLast(1).filter { it > 0 } // whole days only
         val avgScreen = if (measured.isEmpty()) null else measured.average().toInt()
+        val avgSinceStart = profile?.let { Profile.averageMinutes(this, it) }?.toInt()
         val savedMin = profile?.let { p ->
-            days.zip(screen).filter { (d, m) -> m > 0 && d >= p.startDay }.sumOf { (_, m) -> p.baselineMin - m }
+            days.zip(screen)
+                .filter { (d, m) -> m > 0 && d >= p.startDay && d < today }
+                .sumOf { (_, m) -> p.baselineMin - m }
+                .takeIf { days.any { d -> d >= p.startDay && d < today } }
         }
 
         setContent {
             IntentionTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                  Box {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(bottom = 28.dp),
@@ -85,7 +94,7 @@ class StatsActivity : ComponentActivity() {
 
                         if (profile != null) {
                             item { Box(Modifier.padding(horizontal = 16.dp)) { ScreenChart(days, screen, profile.goalMin) } }
-                            item { Box(Modifier.padding(horizontal = 16.dp)) { LifeCard(profile, avgScreen) } }
+                            item { Box(Modifier.padding(horizontal = 16.dp)) { LifeCard(profile, avgSinceStart) } }
                         }
 
                         if (state.apps.isNotEmpty()) {
@@ -123,6 +132,8 @@ class StatsActivity : ComponentActivity() {
                             }
                         }
                     }
+                    StatusBarScrim()
+                  }
                 }
             }
         }
@@ -164,7 +175,7 @@ class StatsActivity : ComponentActivity() {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Tile("${week.stopped}", "stoppet", Modifier.weight(1f))
                         Tile("${week.opens}", "åbninger", Modifier.weight(1f))
-                        Tile(avgScreen?.let { shortDuration(it) } ?: "–", "skærmtid/dag", Modifier.weight(1f))
+                        Tile(avgScreen?.let { shortDuration(it) } ?: "–", "snit/dag", Modifier.weight(1f))
                     }
                 }
             }
@@ -291,32 +302,135 @@ class StatsActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun LifeCard(p: Profile.Data, avgScreen: Int?) {
+    private fun LifeCard(p: Profile.Data, avgNow: Int?) {
+        val primary = MaterialTheme.colorScheme.primary
+        val muted = MaterialTheme.colorScheme.onSurfaceVariant
+        val goalYears = Profile.yearsBack(p, p.goalMin.toDouble())
+        val nowYears = avgNow?.let { Profile.yearsBack(p, it.toDouble()) }
+        val progress = nowYears?.let { (it / goalYears).toFloat().coerceIn(0f, 1f) } ?: 0f
+        val daysPerYear = avgNow?.let { ((p.baselineMin - it) * 365.0 / (60 * 24)).roundToInt() }
+
         NiceCard {
-            CardTitle("Dit liv")
+            CardTitle("Dit liv", trailing = "mål: ${yearsText(goalYears)}")
             Spacer(modifier = Modifier.height(14.dp))
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Number(shortDuration(p.baselineMin), "før", Modifier.weight(1f))
-                Number(avgScreen?.let { shortDuration(it) } ?: "måles…", "snit nu", Modifier.weight(1f))
-                Number(shortDuration(p.goalMin), "mål", Modifier.weight(1f), highlight = true)
+
+            // The headline: years back at the current pace
+            when {
+                nowYears == null -> {
+                    Text(yearsText(goalYears), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = primary)
+                    Text("kan du få tilbage, hvis du rammer dit mål", color = muted)
+                }
+                nowYears > 0.05 -> {
+                    Text("+${yearsText(nowYears)}", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = primary)
+                    Text("af dit liv tilbage med dit nuværende tempo", color = muted)
+                }
+                else -> {
+                    Text("±0 år", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+                    Text("du ligger på din gamle vane – i morgen er en ny chance", color = muted)
+                }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                Profile.lifeLine(this@StatsActivity, p),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+
+            // Progress towards the goal
+            Spacer(modifier = Modifier.height(14.dp))
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)),
+                color = if (progress >= 1f) Good else primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                drawStopIndicator = {},
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                if (nowYears == null) "Din fremgang vises fra i morgen"
+                else if (progress >= 1f) "Du har nået dit mål 🎉"
+                else "${(progress * 100).roundToInt()} % af vejen mod dit mål",
+                style = MaterialTheme.typography.labelMedium,
+                color = muted,
+            )
+
+            // Before / now / goal as bars
+            Spacer(modifier = Modifier.height(18.dp))
+            val max = maxOf(p.baselineMin, avgNow ?: 0)
+            HabitBar("Før", p.baselineMin, max, MaterialTheme.colorScheme.error.copy(alpha = 0.75f))
+            HabitBar("Nu", avgNow, max, primary)
+            HabitBar("Mål", p.goalMin, max, Good)
+
+            if (daysPerYear != null && daysPerYear > 0) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("🌿", style = MaterialTheme.typography.headlineSmall)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            "$daysPerYear dage om året",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                        Text(
+                            "frigjort med dit nuværende tempo – ${weeksText(daysPerYear)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 "Før lå du til ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))} på skærmen i resten af livet " +
-                    "(ud fra ${Profile.LIFE_EXPECTANCY} års levealder).",
+                    "(ud fra ${Profile.LIFE_EXPECTANCY} års levealder). \"Nu\" er dit snit for hele dage siden start.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = muted,
             )
             TextButton(
                 onClick = { startActivity(android.content.Intent(this@StatsActivity, OnboardingActivity::class.java)) },
                 contentPadding = PaddingValues(0.dp),
             ) { Text("Ret dine svar") }
+        }
+    }
+
+    private fun weeksText(days: Int): String = when {
+        days >= 14 -> "det svarer til ${days / 7} ugers ferie"
+        days >= 7 -> "det svarer til en uges ferie"
+        else -> "det svarer til en lang weekend eller to"
+    }
+
+    @Composable
+    private fun HabitBar(label: String, minutes: Int?, max: Int, color: Color) {
+        Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(40.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                if (minutes != null && max > 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((minutes.toFloat() / max).coerceIn(0.02f, 1f))
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(color),
+                    )
+                }
+            }
+            Text(
+                minutes?.let { shortDuration(it) } ?: "måles…",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.End,
+                modifier = Modifier.width(76.dp),
+            )
         }
     }
 

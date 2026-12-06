@@ -1,6 +1,13 @@
 package dk.intention.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -56,3 +63,14 @@ fun IntentionTheme(content: @Composable () -> Unit) {
 /** Card background: white on light, raised dark on dark. */
 @Composable
 fun cardColor(): Color = if (isSystemInDarkTheme()) Color(0xFF171A25) else Color.White
+
+/** Solid strip behind the status bar, so scrolled content never runs under the clock. */
+@Composable
+fun StatusBarScrim() {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsTopHeight(WindowInsets.statusBars)
+            .background(BrandDeep),
+    )
+}

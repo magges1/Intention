@@ -48,13 +48,11 @@ object Profile {
 
     /** Average measured screen minutes per day over the last full days (since the intro), or null. */
     fun averageMinutes(ctx: Context, d: Data): Double? {
-        val stats = Stats.load(ctx)
         val t = today()
-        val days = (1..7).map { t - it }
-            .filter { it >= d.startDay }
-            .map { stats[it]?.get(Stats.SCREEN)?.seconds ?: 0 }
-            .filter { it > 0 }
-        return if (days.isEmpty()) null else days.average() / 60
+        val days = (1..7).map { t - it }.filter { it >= d.startDay }
+        if (days.isEmpty()) return null
+        val minutes = ScreenTime.minutesByDay(ctx, days).values.filter { it > 0 }
+        return if (minutes.isEmpty()) null else minutes.average()
     }
 
     /** One line for the dashboard about the years you're getting back. */

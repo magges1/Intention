@@ -156,7 +156,7 @@ class MainActivity : ComponentActivity() {
         val t = today()
         fun dayTotal(d: Long) = stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { acc, x -> acc + x }
         todayStats = dayTotal(t)
-        screenToday = stats[t]?.get(Stats.SCREEN)?.seconds ?: 0
+        screenToday = ScreenTime.today(this) * 60
         profile = Profile.load(this)
         lifeLine = profile?.let { Profile.lifeLine(this, it) }
         weekSeconds = (6 downTo 0).map { dayTotal(t - it).seconds }

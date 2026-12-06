@@ -49,6 +49,65 @@ object UsageHistory {
         return (home + keyboards + listOf("com.android.systemui", ctx.packageName)).toSet()
     }
 
+    private fun startOfDay(day: Long, zone: ZoneId): Long =
+        java.time.LocalDate.ofEpochDay(day).atStartOfDay(zone).toInstant().toEpochMilli()
+
+    /**
+     * Exact unlocked-screen minutes per day from [fromDay] until now, built from the phone's
+     * app-switch events (launcher, keyboard and system UI excluded). Null without usage access.
+     */
+    fun minutesPerDay(ctx: Context, fromDay: Long): Map<Long, Int>? {
+        if (!hasAccess(ctx)) return null
+        return try {
+            val usm = ctx.getSystemService(UsageStatsManager::class.java) ?: return null
+            val zone = ZoneId.systemDefault()
+            val end = System.currentTimeMillis()
+            val skip = excluded(ctx)
+            val ms = HashMap<Long, Long>()
+
+            fun add(from: Long, to: Long) {
+                var a = from
+                while (a < to) {
+                    val day = Instant.ofEpochMilli(a).atZone(zone).toLocalDate().toEpochDay()
+                    val b = minOf(to, startOfDay(day + 1, zone))
+                    ms[day] = (ms[day] ?: 0L) + (b - a)
+                    a = b
+                }
+            }
+
+            val events = usm.queryEvents(startOfDay(fromDay, zone), end)
+            val e = android.app.usage.UsageEvents.Event()
+            var current: String? = null
+            var since = 0L
+            @Suppress("DEPRECATION")
+            while (events.hasNextEvent()) {
+                events.getNextEvent(e)
+                when (e.eventType) {
+                    android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                        current?.let { if (it !in skip) add(since, e.timeStamp) }
+                        current = e.packageName
+                        since = e.timeStamp
+                    }
+                    android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                        if (e.packageName == current) {
+                            if (current !in skip) add(since, e.timeStamp)
+                            current = null
+                        }
+                    }
+                    android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE,
+                    android.app.usage.UsageEvents.Event.KEYGUARD_SHOWN -> {
+                        current?.let { if (it !in skip) add(since, e.timeStamp) }
+                        current = null
+                    }
+                }
+            }
+            current?.let { if (it !in skip) add(since, end) }
+            ms.mapValues { (it.value / 60_000).toInt() }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
     /** Average minutes per day over the last 30 days (whole days only), or null if there's no history. */
     fun averageDaily(ctx: Context): Result? = try {
         val usm = ctx.getSystemService(UsageStatsManager::class.java)
@@ -84,5 +143,28 @@ object UsageHistory {
         }
     } catch (e: Exception) {
         null
+    }
+}
+
+/** Screen time per day: the phone's own history when allowed, otherwise what Intention measured itself. */
+object ScreenTime {
+    private var cache: Pair<Long, Map<Long, Int>>? = null
+
+    fun minutesByDay(ctx: Context, days: List<Long>): Map<Long, Int> {
+        val fromPhone = UsageHistory.minutesPerDay(ctx, days.minOrNull() ?: today())
+        val own = Stats.load(ctx)
+        return days.associateWith { d ->
+            fromPhone?.get(d) ?: ((own[d]?.get(Stats.SCREEN)?.seconds ?: 0) / 60)
+        }
+    }
+
+    /** Today's minutes, cached for 30 seconds (the dashboard asks often). */
+    fun today(ctx: Context): Int {
+        val t = today()
+        val now = System.currentTimeMillis()
+        cache?.let { (at, map) -> if (now - at < 30_000 && map.containsKey(t)) return map[t] ?: 0 }
+        val map = minutesByDay(ctx, listOf(t))
+        cache = now to map
+        return map[t] ?: 0
     }
 }

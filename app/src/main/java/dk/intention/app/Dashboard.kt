@@ -101,6 +101,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
 
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
+    Box {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(bottom = 24.dp),
@@ -182,6 +183,8 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         }
 
         item { Spacer(modifier = Modifier.navigationBarsPadding()) }
+    }
+    StatusBarScrim()
     }
 
     // ---- dialogs
