@@ -5,6 +5,7 @@ Gratis Android-app, der hjælper dig med at bruge Instagram, Facebook, TikTok og
 - **Begræns antal åbninger:** fx 2 gange om dagen, 10 minutter ad gangen.
 - **Bloker helt** i faste perioder, fx morgen og aften.
 - **Streaks 🔥:** hvor mange dage i træk du har holdt dig til din intention.
+- **Virker også i browseren:** instagram.com, facebook.com, tiktok.com osv. følger samme regler som appen.
 - **Ugeoversigt** over åbninger og tid, plus en **widget** til hjemmeskærmen.
 
 Når du åbner en app, du har begrænset, spørger Intention først: *"Vil du bruge en åbning? 1 af 2 tilbage."*
@@ -57,7 +58,7 @@ Intention giver selv besked, når der er en ny version. Tryk **Hent opdatering**
 ## Ofte stillede spørgsmål
 
 **Er det sikkert?**
-Koden er åben, så alle kan se den her på siden. Intention ser kun, *hvilken* app der er åben, ikke hvad der står på skærmen. Den sender ingen data nogen steder hen. Den eneste forbindelse til internettet er tjekket for opdateringer.
+Koden er åben, så alle kan se den her på siden. Intention ser kun, *hvilken* app der er åben. I browsere ser den desuden adressen, fx instagram.com, men intet andet på skærmen. Den sender ingen data nogen steder hen. Den eneste forbindelse til internettet er tjekket for opdateringer.
 
 **Hvorfor skal jeg slå Play Protect fra?**
 Appen er ikke i Play Butik. Google blokerer automatisk apps uden for butikken, der bruger tilgængelighedsfunktionen, fordi svindlere misbruger den. Slå det til igen bagefter.
@@ -67,6 +68,9 @@ Hvis du lemper en grænse, sletter en blokeringsperiode eller slår blokeringen 
 
 **Instagram blinker kort, før Intention dukker op?**
 Det er normalt. Android lader først apps reagere, når en app er åbnet. BePresent og lignende apps gør det samme.
+
+**Hvilke browsere virker blokeringen i?**
+Chrome, Samsung Internet, Firefox, Edge, Brave, Opera, Vivaldi og DuckDuckGo.
 
 **Hvordan sletter jeg den?**
 Afinstaller den som enhver anden app.

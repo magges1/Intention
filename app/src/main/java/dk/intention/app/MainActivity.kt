@@ -498,6 +498,13 @@ private fun AppCard(
                         "${app.opensAllowed} × ${app.sessionMinutes} min ${periodText(app.windowHours)}",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    val sites = Web.domainsFor(app.pkg)
+                    if (sites.isNotEmpty()) {
+                        Text(
+                            "🌐 Også ${sites.first()} i browseren",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
                     val streak = app.streak()
                     Text(
                         "🔥 $streak ${if (streak == 1) "dag" else "dage"} i træk · rekord ${app.best()}",

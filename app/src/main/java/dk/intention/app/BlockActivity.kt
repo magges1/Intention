@@ -76,7 +76,7 @@ class BlockActivity : ComponentActivity() {
     private fun openApp(p: String) {
         when (val result = Blocker.open(applicationContext, p)) {
             Blocker.OpenResult.Ok -> {
-                if (!launchApp(this, p)) Toast.makeText(this, "Kan ikke starte appen", Toast.LENGTH_SHORT).show()
+                launchApp(this, p)
                 finish()
             }
             Blocker.OpenResult.Blocked -> Toast.makeText(this, "Blokeret lige nu", Toast.LENGTH_SHORT).show()

@@ -47,13 +47,59 @@ class BlockerService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event?.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        event ?: return
+        val type = event.eventType
         val pkg = event.packageName?.toString() ?: return
+        val browser = Web.isBrowser(pkg)
+        val now = System.currentTimeMillis()
+
+        when (type) {
+            AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> Unit
+            // Inside a browser the page can change without a new window: re-read the address bar now and then.
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                if (!browser || now - lastUrlCheck < 500) return
+            }
+            else -> return
+        }
         // The notification shade and the keyboard don't mean the user left the app.
         if (pkg == "com.android.systemui" || pkg == keyboardPackage()) return
-        accountTime(System.currentTimeMillis())
-        currentPkg = pkg
-        check(pkg)
+
+        accountTime(now)
+        currentPkg = if (browser) resolveBrowser(pkg, now) else pkg
+        check(currentPkg)
+    }
+
+    private var lastUrlCheck = 0L
+    private var lastBrowser: String? = null
+
+    /**
+     * If the browser shows the website of a tracked app (e.g. instagram.com), treat it as that app,
+     * so the same limits and sessions apply.
+     */
+    private fun resolveBrowser(browser: String, now: Long): String {
+        lastUrlCheck = now
+        val url = readUrl(browser)
+        if (url == null) {
+            // Address bar hidden (e.g. while scrolling): keep what we knew for this browser.
+            return if (lastBrowser == browser) currentPkg ?: browser else browser
+        }
+        lastBrowser = browser
+        val app = Web.appForUrl(url, Store.load(this).apps)
+        return app?.pkg ?: browser
+    }
+
+    private fun readUrl(browser: String): String? = try {
+        val root = rootInActiveWindow
+        if (root == null || root.packageName?.toString() != browser) {
+            null
+        } else {
+            Web.urlBarIds(browser).firstNotNullOfOrNull { id ->
+                root.findAccessibilityNodeInfosByViewId(id)
+                    .firstOrNull()?.text?.toString()?.takeIf { it.isNotBlank() }
+            }
+        }
+    } catch (e: Exception) {
+        null
     }
 
     /** Adds time only while a tracked app is on screen in an active session (not while it's blocked). */

@@ -1,5 +1,5 @@
 <resources>
     <string name="app_name">Intention</string>
-    <string name="a11y_description">Intention ser kun, hvilken app der er åben, så den kan vise sin skærm, når du åbner en app, du har begrænset. Den læser ikke indholdet på skærmen.</string>
+    <string name="a11y_description">Intention ser, hvilken app der er åben, og i browsere kun adressen (fx instagram.com), så den kan vise sin skærm, når du åbner en app eller hjemmeside, du har begrænset. Den læser ikke andet indhold og sender intet nogen steder hen.</string>
     <string name="widget_description">Åbninger tilbage og streak for dine apps</string>
 </resources>
