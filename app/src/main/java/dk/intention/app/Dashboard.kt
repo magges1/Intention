@@ -266,7 +266,22 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Intention", color = white, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Intention", color = white, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        if (Updater.isDev) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                "DEV",
+                                color = BrandDeep,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0xFFFFD166))
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                            )
+                        }
+                    }
                     Text(date, color = soft, style = MaterialTheme.typography.bodyMedium)
                 }
                 StatusPill(m.blockerOn)

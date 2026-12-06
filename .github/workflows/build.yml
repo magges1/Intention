@@ -1,7 +1,9 @@
 name: Build APK
 
+# main = prod (the link friends use), dev = test channel.
 on:
   push:
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +25,7 @@ jobs:
           gradle-version: "8.7"
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }}
+        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -Pchannel=${{ github.ref_name == 'main' && 'prod' || 'dev' }}
 
       - name: Rename APK
         run: |
@@ -35,13 +37,19 @@ jobs:
           name: Intention-apk
           path: Intention.apk
 
-      # Publishes the newest build as the "latest" release, so it can be downloaded directly on the phone
+      # main -> release "latest" (prod), dev -> pre-release "dev" (test)
       - name: Publish release
-        if: github.ref == 'refs/heads/main'
+        if: github.ref_name == 'main' || github.ref_name == 'dev'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Intention.apk version.txt \
-            --title "Intention (seneste build)" \
+          if [ "${GITHUB_REF_NAME}" = "main" ]; then
+            TAG=latest; TITLE="Intention (seneste version)"; EXTRA=""
+          else
+            TAG=dev; TITLE="Intention DEV (test)"; EXTRA="--prerelease"
+          fi
+          gh release delete "$TAG" --yes --cleanup-tag || true
+          gh release create "$TAG" Intention.apk version.txt $EXTRA \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
             --notes "Bygget fra ${GITHUB_SHA::7}. Download Intention.apk på telefonen og installer."

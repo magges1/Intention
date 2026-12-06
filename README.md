@@ -77,4 +77,6 @@ Afinstaller den som enhver anden app.
 
 ---
 
+<sub>Kanaler: `main` udgives som release `latest` (linket ovenfor). `dev` er en testkanal, der udgives som pre-release `dev`.</sub>
+
 <sub>For udviklere: GitHub Actions bygger APK'en ved hvert push og udgiver den under release-tagget `latest`. Lokalt: åbn mappen i Android Studio → **Build → Build APK(s)**.</sub>

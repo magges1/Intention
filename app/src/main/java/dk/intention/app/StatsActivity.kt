@@ -102,7 +102,7 @@ class StatsActivity : ComponentActivity() {
                         item {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
-                                    "Intention 1.${Updater.currentVersion(this@StatsActivity)}",
+                                    "Intention 1.${Updater.currentVersion(this@StatsActivity)}${if (Updater.isDev) " (dev)" else ""}",
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f),
                                 )

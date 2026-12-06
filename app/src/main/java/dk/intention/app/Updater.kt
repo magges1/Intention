@@ -7,9 +7,12 @@ import java.net.URL
 
 /** Compares the installed version with the newest GitHub release. */
 object Updater {
-    private const val BASE = "https://github.com/magges1/Intention/releases/download/latest"
-    const val APK_URL = "$BASE/Intention.apk"
-    private const val VERSION_URL = "$BASE/version.txt"
+    val isDev: Boolean get() = BuildConfig.CHANNEL != "prod"
+
+    /** Dev builds follow the "dev" release, prod builds the "latest" release. */
+    private val BASE = "https://github.com/magges1/Intention/releases/download/" + if (isDev) "dev" else "latest"
+    val APK_URL = "$BASE/Intention.apk"
+    private val VERSION_URL = "$BASE/version.txt"
 
     fun currentVersion(ctx: Context): Int =
         PackageInfoCompat.getLongVersionCode(ctx.packageManager.getPackageInfo(ctx.packageName, 0)).toInt()

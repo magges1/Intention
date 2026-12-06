@@ -7,6 +7,9 @@ plugins {
 // Set by GitHub Actions (-PversionCode=<run number>) so every build is a newer version.
 val buildNumber = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
 
+// "prod" for builds from main, "dev" for everything else (set by GitHub Actions).
+val channel = (project.findProperty("channel") as String?) ?: "dev"
+
 android {
     namespace = "dk.intention.app"
     compileSdk = 34
@@ -16,7 +19,8 @@ android {
         minSdk = 28
         targetSdk = 34
         versionCode = buildNumber
-        versionName = "1.$buildNumber"
+        versionName = if (channel == "prod") "1.$buildNumber" else "1.$buildNumber-dev"
+        buildConfigField("String", "CHANNEL", "\"$channel\"")
     }
 
     // Same key for every build, so new versions install over the old one.
@@ -48,6 +52,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
