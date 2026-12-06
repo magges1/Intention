@@ -64,10 +64,14 @@ class MainActivity : ComponentActivity() {
     private var appState by mutableStateOf(AppState())
     private var newVersion by mutableStateOf<Int?>(null)
     private var currentVersion = 0
+    private var justUpdated by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         currentVersion = Updater.currentVersion(this)
+        val meta = getSharedPreferences("meta", MODE_PRIVATE)
+        justUpdated = meta.getInt("lastVersion", 0) < currentVersion
+        meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
         checkForUpdate(manual = false)
         setContent {
@@ -91,6 +95,9 @@ class MainActivity : ComponentActivity() {
                         newVersion = newVersion,
                         onDownloadUpdate = ::downloadUpdate,
                         onCheckUpdate = { checkForUpdate(manual = true) },
+                        onOpenPlayProtect = { openPlayProtect(this) },
+                        justUpdated = justUpdated,
+                        onDismissUpdated = { justUpdated = false },
                     )
                 }
             }
@@ -232,6 +239,9 @@ private fun MainScreen(
     newVersion: Int?,
     onDownloadUpdate: () -> Unit,
     onCheckUpdate: () -> Unit,
+    onOpenPlayProtect: () -> Unit,
+    justUpdated: Boolean,
+    onDismissUpdated: () -> Unit,
 ) {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -254,8 +264,11 @@ private fun MainScreen(
         item {
             Text("Intention", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
+        if (justUpdated) {
+            item { UpdatedCard(currentVersion, onOpenPlayProtect, onDismissUpdated) }
+        }
         if (newVersion != null) {
-            item { UpdateCard(newVersion, onDownloadUpdate) }
+            item { UpdateCard(newVersion, onOpenPlayProtect, onDownloadUpdate) }
         }
         item { BlockerCard(blockerOn, onEnableBlocker, onOpenAppInfo) }
         if (!batteryOk) {
@@ -370,15 +383,36 @@ private fun BlockerCard(on: Boolean, onEnable: () -> Unit, onAppInfo: () -> Unit
 }
 
 @Composable
-private fun UpdateCard(version: Int, onDownload: () -> Unit) {
+private fun UpdateCard(version: Int, onPlayProtect: () -> Unit, onDownload: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text("Ny version klar (1.$version)")
+            Text("Ny version klar (1.$version)", style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(8.dp))
+            Text("1. Sæt Play Protect på pause: slå \"Scan apps med Play Protect\" fra.")
+            TextButton(onClick = onPlayProtect) { Text("Åbn Play Protect") }
+            Text("2. Hent opdateringen, åbn filen og tryk Installer.")
             Button(onClick = onDownload) { Text("Hent opdatering") }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text("3. Slå scanning til igen bagefter.", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun UpdatedCard(version: Int, onPlayProtect: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Intention 1.$version er installeret. Husk at slå \"Scan apps med Play Protect\" til igen.")
+            Row {
+                TextButton(onClick = onPlayProtect) { Text("Åbn Play Protect") }
+                TextButton(onClick = onDismiss) { Text("Det er gjort") }
+            }
         }
     }
 }

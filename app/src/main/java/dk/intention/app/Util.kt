@@ -43,3 +43,21 @@ internal fun launchApp(ctx: Context, pkg: String): Boolean {
     ctx.startActivity(intent)
     return true
 }
+
+/** Opens Play Protect's settings (where app scanning can be paused). Falls back to the Play Store. */
+internal fun openPlayProtect(ctx: Context) {
+    val attempts = listOf(
+        Intent().setClassName("com.google.android.gms", "com.google.android.gms.security.settings.VerifyAppsSettingsActivity"),
+        Intent("com.google.android.gms.settings.VERIFY_APPS_SETTINGS"),
+        ctx.packageManager.getLaunchIntentForPackage("com.android.vending"),
+    )
+    for (intent in attempts) {
+        if (intent == null) continue
+        try {
+            ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            return
+        } catch (e: Exception) {
+            // try the next one
+        }
+    }
+}
