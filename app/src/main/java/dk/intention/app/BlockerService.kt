@@ -35,7 +35,7 @@ class BlockerService : AccessibilityService() {
             accountTime(now)
             check(currentPkg)
             warnBeforeEnd(now)
-            if (now - lastFlush >= 60_000) flush(now)
+            if (now - lastFlush >= 30_000) flush(now)
             handler.postDelayed(this, 5_000)
         }
     }
@@ -56,11 +56,19 @@ class BlockerService : AccessibilityService() {
         check(pkg)
     }
 
+    /** Adds time only while a tracked app is on screen in an active session (not while it's blocked). */
     private fun accountTime(now: Long) {
         val p = currentPkg
-        val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
-        if (p != null && interactive) pendingMs[p] = (pendingMs[p] ?: 0L) + (now - fgSince)
+        val elapsed = now - fgSince
         fgSince = now
+        if (p == null || p == packageName || elapsed <= 0) return
+        val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
+        if (!interactive) return
+        val state = Store.load(this)
+        val app = state.apps.firstOrNull { it.pkg == p } ?: return
+        if (Blocker.status(state, app, now) is Blocker.Status.Active) {
+            pendingMs[p] = (pendingMs[p] ?: 0L) + elapsed.coerceAtMost(10_000)
+        }
     }
 
     private fun flush(now: Long) {
@@ -103,6 +111,7 @@ class BlockerService : AccessibilityService() {
         if (pkg == lastBlockPkg && now - lastBlockAt < 1_500) return
         lastBlockPkg = pkg
         lastBlockAt = now
+        Stats.add(this, pkg, stopped = 1)
 
         startActivity(
             Intent(this, BlockActivity::class.java)

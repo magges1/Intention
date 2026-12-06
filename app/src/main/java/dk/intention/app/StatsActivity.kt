@@ -63,7 +63,7 @@ class StatsActivity : ComponentActivity() {
                                 TextButton(onClick = { finish() }) { Text("Luk") }
                             }
                         }
-                        item { Text("De seneste 7 dage. Tid måles, mens appen er åben på skærmen.") }
+                        item { Text("De seneste 7 dage. Tid tæller, mens appen er åben i en session. \"Blokeret\" tæller hver gang Intention stoppede en åbning.") }
                         if (state.apps.isEmpty()) {
                             item { Text("Ingen apps endnu.") }
                         }
@@ -95,8 +95,8 @@ class StatsActivity : ComponentActivity() {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "${total.opens} åbninger · ${durationText(total.seconds).ifEmpty { "0 min" }} · " +
-                        "${total.stopped}× stoppet",
+                    "${total.opens} ${if (total.opens == 1) "åbning" else "åbninger"} · " +
+                        "${durationText(total.seconds)} · ${total.stopped}× blokeret",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -114,7 +114,11 @@ class StatsActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.Bottom,
                         ) {
                             Text(
-                                if (d.seconds > 0) "${(d.seconds + 59) / 60}" else "",
+                                when {
+                                    d.seconds == 0 -> ""
+                                    d.seconds < 60 -> "<1"
+                                    else -> "${d.seconds / 60}"
+                                },
                                 style = MaterialTheme.typography.labelSmall,
                             )
                             val fraction = d.seconds.toFloat() / maxSeconds
