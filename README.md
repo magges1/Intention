@@ -3,7 +3,7 @@
 Gratis Android-app, der hjælper dig med at bruge Instagram, Facebook, TikTok og lignende med vilje i stedet for på autopilot.
 
 - **Begræns antal åbninger:** fx 2 gange om dagen, 10 minutter ad gangen.
-- **Bloker helt** i faste perioder, fx morgen og aften.
+- **Skærmfri tid:** alt er lukket i faste tidsrum, fx morgen og aften.
 - **Streaks 🔥:** hvor mange dage i træk du har holdt dig til din intention.
 - **Virker også i browseren:** instagram.com, facebook.com, tiktok.com osv. følger samme regler som appen.
 - **Ugeoversigt** over åbninger og tid, plus en **widget** til hjemmeskærmen.
@@ -44,7 +44,7 @@ Gentag trin 1, men slå **Scan apps med Play Protect** **til** igen.
 ### 6. Vælg dine apps
 1. Tryk **+ Tilføj app**, og søg fx efter Instagram.
 2. Vælg antal åbninger, periode og minutter pr. åbning → **Gem**.
-3. Vil du have blokeringsperioder (fx 21:00–07:00), så tryk **+ Tilføj periode**.
+3. Vil du have **skærmfri tid** (fx 21:00–07:00, hvor alt er lukket), så tryk **+ Tilføj** i boksen Skærmfri tid.
 
 Færdig! Prøv at åbne Instagram. Nu spørger Intention først. 🎉
 
@@ -64,7 +64,7 @@ Koden er åben, så alle kan se den her på siden. Intention ser kun, *hvilken* 
 Appen er ikke i Play Butik. Google blokerer automatisk apps uden for butikken, der bruger tilgængelighedsfunktionen, fordi svindlere misbruger den. Slå det til igen bagefter.
 
 **Hvad bryder min streak?**
-Hvis du lemper en grænse, sletter en blokeringsperiode eller slår blokeringen fra. At bruge dine åbninger er helt okay.
+Hvis du lemper en grænse, sletter skærmfri tid eller slår blokeringen fra. At bruge dine åbninger er helt okay.
 
 **Instagram blinker kort, før Intention dukker op?**
 Det er normalt. Android lader først apps reagere, når en app er åbnet. BePresent og lignende apps gør det samme.

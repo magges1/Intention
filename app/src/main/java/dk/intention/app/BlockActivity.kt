@@ -150,7 +150,7 @@ class BlockActivity : ComponentActivity() {
                 }
                 is Blocker.Status.Exhausted -> {
                     Text(
-                        "Ingen åbninger tilbage.\nNæste åbning kl. ${hhmm(status.nextAt)}.",
+                        "Ingen åbninger tilbage.\nLukket til ${timeAndDate(status.nextAt)}.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
@@ -159,7 +159,7 @@ class BlockActivity : ComponentActivity() {
                 }
                 is Blocker.Status.Blocked -> {
                     Text(
-                        "Blokeret til kl. ${hhmm(status.until)}.",
+                        "Skærmfri tid.\nLukket til ${timeAndDate(status.until)}.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )

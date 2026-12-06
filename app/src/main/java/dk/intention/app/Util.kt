@@ -11,6 +11,10 @@ import java.util.Locale
 
 internal fun hhmm(t: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(t))
 
+/** "11:12 · man. 7. dec." */
+internal fun timeAndDate(t: Long): String =
+    SimpleDateFormat("HH:mm · EEE d. MMM", Locale("da")).format(Date(t))
+
 internal fun periodText(hours: Int): String = when (hours) {
     24 -> "pr. døgn"
     1 -> "pr. time"

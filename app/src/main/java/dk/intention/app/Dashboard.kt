@@ -3,6 +3,7 @@ package dk.intention.app
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,82 +102,84 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().statusBarsPadding(),
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // ---- title + the day's win
-        item {
-            // Tap the header for the detailed week view.
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = a.onOpenStats)
-                    .padding(vertical = 4.dp),
-            ) {
-                Text("Intention", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                val stopped = m.today.stopped
-                Text(
-                    if (stopped > 0) "$stopped ${if (stopped == 1) "åbning" else "åbninger"} stoppet i dag  ›"
-                    else "Se din uge  ›",
-                    color = muted,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
-        item { Spacer(modifier = Modifier.height(14.dp)) }
+        // ---- dashboard on top (tap for the week view)
+        item { Hero(m, onClick = a.onOpenStats) }
 
-        // ---- screen time vs goal, and the years you're getting back
-        m.profile?.let { p ->
-            item { ScreenTimeBlock(p, m.screenTodaySeconds, m.lifeLine, a.onOpenStats) }
-            item { Spacer(modifier = Modifier.height(18.dp)) }
-        }
+        val side = Modifier.padding(horizontal = 16.dp)
 
         // ---- only when something needs attention
-        if (!m.blockerOn) item { Notice { BlockerNotice(a.onEnableBlocker, a.onOpenAppInfo) } }
-        if (!m.batteryOk) item { Notice { BatteryNotice(a.onFixBattery) } }
-        m.newVersion?.let { v -> item { Notice { UpdateNotice(v, a.onOpenPlayProtect, a.onDownloadUpdate) } } }
-        if (m.justUpdated) item { Notice { UpdatedNotice(a.onOpenPlayProtect, a.onDismissUpdated) } }
+        if (!m.blockerOn) item { Box(side) { Notice { BlockerNotice(a.onEnableBlocker, a.onOpenAppInfo) } } }
+        if (!m.batteryOk) item { Box(side) { Notice { BatteryNotice(a.onFixBattery) } } }
+        m.newVersion?.let { v -> item { Box(side) { Notice { UpdateNotice(v, a.onOpenPlayProtect, a.onDownloadUpdate) } } } }
+        if (m.justUpdated) item { Box(side) { Notice { UpdatedNotice(a.onOpenPlayProtect, a.onDismissUpdated) } } }
 
-        // ---- apps
-        if (state.apps.isEmpty()) {
-            item {
-                Text(
-                    "Vælg de apps, du vil bruge med vilje.",
-                    color = muted,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            }
-        }
-        items(items = state.apps, key = { it.pkg }) { app ->
-            AppRow(
-                app = app,
-                status = Blocker.status(state, app, now),
-                now = now,
-                icon = a.iconFor(app.pkg),
-                onClick = { editing = app },
-            )
-        }
-        item { QuietAction("+ Tilføj app") { picking = true } }
-
-        // ---- block periods
-        item { Label("Lukket hver dag", Modifier.padding(top = 28.dp)) }
-        val minute = Blocker.minuteOfDay(now)
-        items(state.blocks) { b ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable { confirmRemoveBlock = b }
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        // ---- apps, in their own box
+        item {
+            Section(
+                title = "Dine apps",
+                hint = "Tryk på en app for at ændre den",
+                action = "+ Tilføj",
+                onAction = { picking = true },
+                modifier = side,
             ) {
-                Text(b.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                if (b.contains(minute)) Text("nu", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                if (state.apps.isEmpty()) {
+                    Text(
+                        "Vælg de apps, du vil bruge med vilje.",
+                        color = muted,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                state.apps.forEach { app ->
+                    AppRow(
+                        app = app,
+                        status = Blocker.status(state, app, now),
+                        now = now,
+                        icon = a.iconFor(app.pkg),
+                        onClick = { editing = app },
+                    )
+                }
             }
         }
-        item { QuietAction("+ Tilføj periode", a.onAddBlock) }
+
+        // ---- screen-free time, in its own box
+        item {
+            val minute = Blocker.minuteOfDay(now)
+            Section(
+                title = "Skærmfri tid",
+                hint = "Alle apps er lukket hver dag i disse tidsrum",
+                action = "+ Tilføj",
+                onAction = a.onAddBlock,
+                modifier = side,
+            ) {
+                if (state.blocks.isEmpty()) {
+                    Text(
+                        "Tilføj fx 21:00–07:00, så aftenen er din egen.",
+                        color = muted,
+                        modifier = Modifier.padding(vertical = 8.dp),
+                    )
+                }
+                state.blocks.forEach { b ->
+                    val active = b.contains(minute)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { confirmRemoveBlock = b }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(if (active) "🌙" else "🕘", style = MaterialTheme.typography.titleMedium)
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Text(b.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        if (active) Text("i gang", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+        }
 
         item { Spacer(modifier = Modifier.navigationBarsPadding()) }
     }
@@ -237,6 +240,139 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
             },
             dismissButton = { TextButton(onClick = { confirmRemoveBlock = null }) { Text("Annuller") } },
         )
+    }
+}
+
+// ------------------------------------------------------------------ hero dashboard
+
+@Composable
+private fun Hero(m: DashboardModel, onClick: () -> Unit) {
+    val bestStreak = m.state.apps.maxOfOrNull { it.streak() } ?: 0
+    val date = java.time.LocalDate.now()
+        .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. MMMM", java.util.Locale("da")))
+        .replaceFirstChar { it.uppercase() }
+    val white = Color.White
+    val soft = Color.White.copy(alpha = 0.75f)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+            .background(HeroGradient)
+            .clickable(onClick = onClick)
+            .statusBarsPadding()
+            .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 22.dp),
+    ) {
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Intention", color = white, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(date, color = soft, style = MaterialTheme.typography.bodyMedium)
+                }
+                StatusPill(m.blockerOn)
+            }
+            Spacer(modifier = Modifier.height(22.dp))
+
+            val p = m.profile
+            val minutes = m.screenTodaySeconds / 60
+            Text("Skærmtid i dag", color = soft, style = MaterialTheme.typography.labelLarge)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(shortDuration(minutes), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                if (p != null) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        "af ${shortDuration(p.goalMin)}",
+                        color = soft,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    )
+                }
+            }
+            if (p != null) {
+                val over = minutes > p.goalMin
+                Spacer(modifier = Modifier.height(8.dp))
+                LinearProgressIndicator(
+                    progress = { (minutes.toFloat() / p.goalMin).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = if (over) Color(0xFFFFB4A8) else white,
+                    trackColor = Color.White.copy(alpha = 0.2f),
+                    drawStopIndicator = {},
+                )
+            }
+            m.lifeLine?.let {
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(it, color = white, style = MaterialTheme.typography.bodyMedium)
+            }
+            Spacer(modifier = Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HeroStat("Stoppet", "${m.today.stopped}", Modifier.weight(1f))
+                HeroStat("Åbninger", "${m.today.opens}", Modifier.weight(1f))
+                HeroStat("Bedste streak", "🔥 $bestStreak", Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatusPill(on: Boolean) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(Color.White.copy(alpha = 0.16f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(RoundedCornerShape(50))
+                .background(if (on) Color(0xFF4ADE80) else Color(0xFFFFB020)),
+        )
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(if (on) "Aktiv" else "Slået fra", color = Color.White, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .padding(12.dp),
+    ) {
+        Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(label, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
+}
+
+/** A titled box that keeps one kind of thing together. */
+@Composable
+private fun Section(
+    title: String,
+    hint: String,
+    action: String,
+    onAction: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = cardColor()),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(modifier = Modifier.padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                TextButton(onClick = onAction) { Text(action, fontWeight = FontWeight.SemiBold) }
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Column(modifier = Modifier.padding(end = 8.dp)) { content() }
+        }
     }
 }
 
@@ -320,8 +456,8 @@ private fun AppRow(app: TrackedApp, status: Blocker.Status, now: Long, icon: Ima
             primary,
             "${status.left} af ${status.total} tilbage",
         )
-        is Blocker.Status.Exhausted -> Triple(0f, primary, "Næste kl. ${hhmm(status.nextAt)}")
-        is Blocker.Status.Blocked -> Triple(0f, primary, "Lukket til ${hhmm(status.until)}")
+        is Blocker.Status.Exhausted -> Triple(0f, primary, "Lukket til ${timeAndDate(status.nextAt)}")
+        is Blocker.Status.Blocked -> Triple(0f, primary, "Lukket til ${timeAndDate(status.until)}")
     }
 
     Row(

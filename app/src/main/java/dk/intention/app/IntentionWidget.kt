@@ -44,9 +44,9 @@ class IntentionWidget : AppWidgetProvider() {
             return state.apps.joinToString("\n") { app ->
                 val status = when (val s = Blocker.status(state, app, now)) {
                     is Blocker.Status.Active -> "åben til ${hhmm(s.until)}"
-                    is Blocker.Status.Blocked -> "blokeret til ${hhmm(s.until)}"
+                    is Blocker.Status.Blocked -> "lukket til ${hhmm(s.until)}"
                     is Blocker.Status.Available -> "${s.left}/${s.total} tilbage"
-                    is Blocker.Status.Exhausted -> "0 tilbage · ${hhmm(s.nextAt)}"
+                    is Blocker.Status.Exhausted -> "lukket til ${hhmm(s.nextAt)}"
                 }
                 "${app.label}: $status · 🔥${app.streak()}"
             }

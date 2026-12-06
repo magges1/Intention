@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
         if (Profile.load(this) == null) startActivity(Intent(this, OnboardingActivity::class.java))
-        enableEdgeToEdge()
+        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         setContent {
             IntentionTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
