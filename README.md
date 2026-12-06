@@ -2,39 +2,29 @@
 
 Begrænser apps som Instagram og Facebook til et fast antal åbninger pr. periode, med en fast varighed pr. åbning, og blokerer dem helt i faste perioder (fx morgen og aften).
 
-Apps'ene bliver **suspenderet** via Shizuku (`pm suspend`). Android nægter at starte en suspenderet app, så den når ikke at åbne, før blokeringen slår til.
+## Download
+
+**[Intention.apk](https://github.com/magges1/Intention/releases/download/latest/Intention.apk)** – altid den nyeste version.
 
 ## Sådan virker det
 
-- Alle apps på listen er låst som udgangspunkt.
-- Du åbner dem via Intention: tryk **Åbn**. Det bruger én åbning, appen frigives i den valgte tid, og så låses den igen automatisk.
+- Når du åbner en app på listen, lægger Intention sin egen skærm over den: "Vil du bruge en åbning? 1 af 2 tilbage".
+- Trykker du **Åbn**, får du appen i den valgte tid. Når tiden er gået, kommer skærmen tilbage inden for få sekunder.
 - Perioden er rullende: "2 × 10 min pr. døgn" betyder højst 2 åbninger inden for de seneste 24 timer.
 - I en blokeringsperiode kan ingen apps åbnes, og en igangværende session lukker, når perioden starter.
 
-## Byg APK'en (vælg én)
+Blokeringen bruger Androids tilgængelighedstjeneste ligesom BePresent. Intention ser kun, hvilken app der er åben, ikke hvad der står på skærmen.
 
-**A. GitHub (ingen installation)**
-1. Opret et nyt, privat repository på github.com og upload hele mappen (eller `git push`).
-2. Gå til fanen **Actions**. Byggeriet starter selv. Ellers vælg "Build APK" → **Run workflow**.
-3. Når det er grønt (ca. 3-5 min): åbn kørslen og download **Intention-apk** nederst. Pak zip-filen ud, så har du `app-debug.apk`.
+## Opsætning
 
-**B. Android Studio**
-Åbn mappen, vent på sync, og vælg **Build → Build APK(s)**.
+1. Installer `Intention.apk` (tillad installation fra ukendte kilder).
+2. Åbn Intention → **Slå til** → find Intention under Tilgængelighed (evt. under "Downloadede apps") og slå den til.
+   - Står der **"Begrænset indstilling"**: gå til Appinfo for Intention → **⋮** øverst til højre → **Tillad begrænsede indstillinger**, og prøv igen.
+3. Tryk **Tillad** på kortet om baggrundsaktivitet, hvis det vises.
+4. Tilføj Instagram, Facebook osv. (der er søgning i listen), sæt grænser, og tilføj blokeringsperioder.
+5. Afinstaller BePresent eller slå den fra, så de to ikke kæmper.
 
-## Opsætning på telefonen
+## Byg selv
 
-1. Installer **Shizuku** fra Play Butik.
-2. Slå **Udviklerindstillinger** til (Indstillinger → Om telefonen → tryk 7 gange på Build-nummer) og aktiver **Trådløs fejlfinding**.
-3. I Shizuku: vælg **Start via trådløs fejlfinding** og følg parringen (engangsopsætning).
-4. Installer `app-debug.apk` (tillad installation fra ukendte kilder).
-5. Åbn Intention → **Giv adgang**.
-6. Tilføj Instagram og Facebook, sæt grænser, og tilføj blokeringsperioder.
-7. Flyt Intention-ikonet derhen, hvor Instagram lå på hjemskærmen.
-8. Afinstaller BePresent eller slå den fra, så de to ikke kæmper.
-9. Under Batteri for Intention: tillad baggrundsaktivitet, så sessioner lukker til tiden.
-
-## Godt at vide
-
-- **Efter genstart** skal Shizuku startes igen (trin 3, ca. 30 sek.). Apps'ene forbliver låst imens. De kan bare ikke åbnes, før Shizuku kører igen.
-- **Fjern** en app i Intention for at frigive den. Afinstallerer du Intention, forbliver apps'ene låst. Frigiv dem i så fald med `adb shell pm unsuspend com.instagram.android`.
-- Notifikationer fra en låst app vises ikke, mens den er låst.
+GitHub Actions bygger APK'en ved hvert push og lægger den under release-tagget `latest`.
+Lokalt: åbn mappen i Android Studio og vælg **Build → Build APK(s)**.

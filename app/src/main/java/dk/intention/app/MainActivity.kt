@@ -1,9 +1,13 @@
 package dk.intention.app
 
+import android.annotation.SuppressLint
 import android.app.TimePickerDialog
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,6 +33,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,53 +48,37 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.graphics.drawable.toBitmap
-import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class MainActivity : ComponentActivity() {
 
-    private var shizukuState by mutableStateOf(Sh.State.NOT_RUNNING)
+    private var blockerOn by mutableStateOf(false)
+    private var batteryOk by mutableStateOf(true)
     private var appState by mutableStateOf(AppState())
-    private val iconCache = mutableMapOf<String, ImageBitmap?>()
-
-    private val permissionListener =
-        Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread { refresh() } }
-    private val binderReceived = Shizuku.OnBinderReceivedListener { runOnUiThread { refresh() } }
-    private val binderDead = Shizuku.OnBinderDeadListener { runOnUiThread { refresh() } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        appState = Store.load(this)
-        Shizuku.addRequestPermissionResultListener(permissionListener)
-        Shizuku.addBinderReceivedListenerSticky(binderReceived)
-        Shizuku.addBinderDeadListener(binderDead)
-
+        refresh()
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MainScreen(
-                        shizuku = shizukuState,
+                        blockerOn = blockerOn,
+                        batteryOk = batteryOk,
                         state = appState,
-                        onShizukuAction = ::shizukuAction,
+                        onEnableBlocker = ::openAccessibilitySettings,
+                        onOpenAppInfo = ::openAppInfo,
+                        onFixBattery = ::requestBatteryExemption,
                         onOpen = ::openApp,
                         onSaveApp = ::saveApp,
                         onRemoveApp = ::removeApp,
                         onAddBlock = ::addBlock,
                         onRemoveBlock = ::removeBlock,
                         loadApps = ::launchableApps,
-                        iconFor = ::iconFor,
+                        iconFor = { appIcon(this, it) },
                     )
                 }
             }
@@ -101,52 +90,45 @@ class MainActivity : ComponentActivity() {
         refresh()
     }
 
-    override fun onDestroy() {
-        Shizuku.removeRequestPermissionResultListener(permissionListener)
-        Shizuku.removeBinderReceivedListener(binderReceived)
-        Shizuku.removeBinderDeadListener(binderDead)
-        super.onDestroy()
-    }
-
     private fun refresh() {
-        shizukuState = Sh.state()
+        blockerOn = isBlockerEnabled()
+        batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
         appState = Store.load(this)
-        if (shizukuState == Sh.State.READY) {
-            lifecycleScope.launch {
-                withContext(Dispatchers.IO) { Blocker.reconcile(applicationContext) }
-                appState = Store.load(this@MainActivity)
-            }
-        }
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 
-    private fun shizukuAction() {
-        when (shizukuState) {
-            Sh.State.NO_PERMISSION -> Shizuku.requestPermission(1)
-            Sh.State.NOT_RUNNING -> {
-                val launch = packageManager.getLaunchIntentForPackage(Sh.SHIZUKU_PKG)
-                startActivity(launch ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://shizuku.rikka.app/download/")))
-            }
-            Sh.State.READY -> refresh()
+    private fun isBlockerEnabled(): Boolean {
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: return false
+        val me = ComponentName(this, BlockerService::class.java)
+        return enabled.split(':').any { ComponentName.unflattenFromString(it) == me }
+    }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun openAppInfo() {
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+
+    @SuppressLint("BatteryLife")
+    private fun requestBatteryExemption() {
+        try {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            openAppInfo()
         }
     }
 
     private fun openApp(app: TrackedApp) {
-        lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) { Blocker.open(applicationContext, app.pkg) }
-            appState = Store.load(this@MainActivity)
-            when (result) {
-                Blocker.OpenResult.Ok -> {
-                    val launch = packageManager.getLaunchIntentForPackage(app.pkg)
-                    if (launch != null) startActivity(launch) else toast("Kan ikke starte ${app.label}")
-                }
-                Blocker.OpenResult.NoShizuku -> toast("Shizuku kører ikke – start den først")
-                Blocker.OpenResult.Blocked -> toast("${app.label} er blokeret lige nu")
-                Blocker.OpenResult.Exhausted -> toast("Ingen åbninger tilbage")
-                is Blocker.OpenResult.Failed -> toast(result.message)
-            }
+        when (val result = Blocker.open(applicationContext, app.pkg)) {
+            Blocker.OpenResult.Ok -> if (!launchApp(this, app.pkg)) toast("Kan ikke starte ${app.label}")
+            Blocker.OpenResult.Blocked -> toast("${app.label} er blokeret lige nu")
+            Blocker.OpenResult.Exhausted -> toast("Ingen åbninger tilbage")
+            is Blocker.OpenResult.Failed -> toast(result.message)
         }
+        appState = Store.load(this)
     }
 
     private fun saveApp(app: TrackedApp) {
@@ -154,27 +136,15 @@ class MainActivity : ComponentActivity() {
             val exists = s.apps.any { it.pkg == app.pkg }
             s.copy(apps = if (exists) s.apps.map { if (it.pkg == app.pkg) app else it } else s.apps + app)
         }
-        refresh() // suspends a newly added app right away
     }
 
     private fun removeApp(app: TrackedApp) {
-        if (shizukuState != Sh.State.READY) {
-            toast("Start Shizuku først, så ${app.label} kan frigives")
-            return
-        }
-        lifecycleScope.launch {
-            val ok = withContext(Dispatchers.IO) { Sh.setSuspended(app.pkg, false) }
-            if (!ok) {
-                toast("Kunne ikke frigive ${app.label}")
-                return@launch
-            }
-            appState = Store.update(this@MainActivity) { s ->
-                s.copy(
-                    apps = s.apps.filter { it.pkg != app.pkg },
-                    opens = s.opens - app.pkg,
-                    sessions = s.sessions - app.pkg,
-                )
-            }
+        appState = Store.update(this) { s ->
+            s.copy(
+                apps = s.apps.filter { it.pkg != app.pkg },
+                opens = s.opens - app.pkg,
+                sessions = s.sessions - app.pkg,
+            )
         }
     }
 
@@ -184,31 +154,21 @@ class MainActivity : ComponentActivity() {
                 appState = Store.update(this) { s ->
                     s.copy(blocks = s.blocks + BlockWindow(h1 * 60 + m1, h2 * 60 + m2))
                 }
-                refresh()
             }, 9, 0, true).apply { setTitle("Slut") }.show()
         }, 6, 0, true).apply { setTitle("Start") }.show()
     }
 
     private fun removeBlock(block: BlockWindow) {
         appState = Store.update(this) { s -> s.copy(blocks = s.blocks - block) }
-        refresh()
     }
 
     private fun launchableApps(): List<Pair<String, String>> {
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         return packageManager.queryIntentActivities(intent, 0)
             .map { it.activityInfo.packageName to it.loadLabel(packageManager).toString() }
-            .filter { it.first != packageName && it.first != Sh.SHIZUKU_PKG }
+            .filter { it.first != packageName }
             .distinctBy { it.first }
             .sortedBy { it.second.lowercase() }
-    }
-
-    private fun iconFor(pkg: String): ImageBitmap? = iconCache.getOrPut(pkg) {
-        try {
-            packageManager.getApplicationIcon(pkg).toBitmap(96, 96).asImageBitmap()
-        } catch (e: Exception) {
-            null
-        }
     }
 }
 
@@ -217,14 +177,6 @@ class MainActivity : ComponentActivity() {
 private val HOUR_OPTIONS = listOf(1, 2, 3, 4, 6, 8, 12, 24)
 private val MINUTE_OPTIONS = listOf(1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120)
 
-private fun hhmm(t: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(t))
-
-private fun periodText(hours: Int): String = when (hours) {
-    24 -> "pr. døgn"
-    1 -> "pr. time"
-    else -> "pr. $hours timer"
-}
-
 private fun step(options: List<Int>, current: Int, dir: Int): Int {
     val idx = options.indexOfFirst { it >= current }.let { if (it == -1) options.lastIndex else it }
     return options[(idx + dir).coerceIn(0, options.lastIndex)]
@@ -232,9 +184,12 @@ private fun step(options: List<Int>, current: Int, dir: Int): Int {
 
 @Composable
 private fun MainScreen(
-    shizuku: Sh.State,
+    blockerOn: Boolean,
+    batteryOk: Boolean,
     state: AppState,
-    onShizukuAction: () -> Unit,
+    onEnableBlocker: () -> Unit,
+    onOpenAppInfo: () -> Unit,
+    onFixBattery: () -> Unit,
     onOpen: (TrackedApp) -> Unit,
     onSaveApp: (TrackedApp) -> Unit,
     onRemoveApp: (TrackedApp) -> Unit,
@@ -264,7 +219,10 @@ private fun MainScreen(
         item {
             Text("Intention", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
-        item { ShizukuCard(shizuku, onShizukuAction) }
+        item { BlockerCard(blockerOn, onEnableBlocker, onOpenAppInfo) }
+        if (!batteryOk) {
+            item { BatteryCard(onFixBattery) }
+        }
 
         item { Text("Apps", style = MaterialTheme.typography.titleLarge) }
         if (state.apps.isEmpty()) {
@@ -331,7 +289,7 @@ private fun MainScreen(
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text("Fjern ${app.label}?") },
-            text = { Text("Appen bliver frigivet og kan åbnes frit igen.") },
+            text = { Text("Appen kan derefter åbnes frit igen.") },
             confirmButton = {
                 TextButton(onClick = {
                     onRemoveApp(app)
@@ -344,24 +302,39 @@ private fun MainScreen(
 }
 
 @Composable
-private fun ShizukuCard(state: Sh.State, onAction: () -> Unit) {
-    val (text, button) = when (state) {
-        Sh.State.READY -> Pair<String, String?>("Shizuku kører – blokeringen er aktiv.", null)
-        Sh.State.NO_PERMISSION -> Pair<String, String?>("Shizuku kører, men Intention har ikke fået adgang endnu.", "Giv adgang")
-        Sh.State.NOT_RUNNING -> Pair<String, String?>(
-            "Shizuku kører ikke. Dine apps forbliver låst, men kan ikke åbnes, før du starter Shizuku.",
-            "Åbn Shizuku",
-        )
-    }
-    val color = if (state == Sh.State.READY) MaterialTheme.colorScheme.secondaryContainer
-    else MaterialTheme.colorScheme.errorContainer
+private fun BlockerCard(on: Boolean, onEnable: () -> Unit, onAppInfo: () -> Unit) {
+    val color = if (on) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
     Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color)) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text)
-            if (button != null) {
+            if (on) {
+                Text("Blokeringen er slået til.")
+            } else {
+                Text(
+                    "Blokeringen er slået fra. Slå Intention til under Tilgængelighed → Downloadede apps.",
+                )
                 Spacer(modifier = Modifier.height(8.dp))
-                Button(onClick = onAction) { Text(button) }
+                Button(onClick = onEnable) { Text("Slå til") }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "Står der \"Begrænset indstilling\"? Åbn Appinfo → ⋮ øverst til højre → Tillad begrænsede indstillinger, og prøv igen.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(onClick = onAppInfo) { Text("Åbn Appinfo") }
             }
+        }
+    }
+}
+
+@Composable
+private fun BatteryCard(onFix: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text("Tillad baggrundsaktivitet, så telefonen ikke lukker blokeringen.")
+            Spacer(modifier = Modifier.height(8.dp))
+            Button(onClick = onFix) { Text("Tillad") }
         }
     }
 }
@@ -431,27 +404,45 @@ private fun PickAppDialog(
     onDismiss: () -> Unit,
     onPick: (String, String) -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val filtered = apps.filter {
+        query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) ||
+            it.first.contains(query.trim(), ignoreCase = true)
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Vælg app") },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                items(items = apps, key = { it.first }) { entry ->
-                    val pkg = entry.first
-                    val label = entry.second
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onPick(pkg, label) }
-                            .padding(vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val icon = remember(pkg) { iconFor(pkg) }
-                        if (icon != null) {
-                            Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp))
-                            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Søg efter app") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                if (filtered.isEmpty()) {
+                    Text("Ingen apps matcher \"$query\"", modifier = Modifier.padding(vertical = 12.dp))
+                }
+                LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
+                    items(items = filtered, key = { it.first }) { entry ->
+                        val pkg = entry.first
+                        val label = entry.second
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onPick(pkg, label) }
+                                .padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            val icon = remember(pkg) { iconFor(pkg) }
+                            if (icon != null) {
+                                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(32.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
+                            }
+                            Text(label)
                         }
-                        Text(label)
                     }
                 }
             }

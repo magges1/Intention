@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Intention</string>
+    <string name="a11y_description">Intention ser kun, hvilken app der er åben, så den kan vise sin skærm, når du åbner en app, du har begrænset. Den læser ikke indholdet på skærmen.</string>
 </resources>

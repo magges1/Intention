@@ -1,19 +1,11 @@
 package dk.intention.app
 
-import android.app.AlarmManager
-import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.os.Build
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.util.Calendar
 
 /**
- * The rules. Model: every tracked app is suspended by default. Opening one through Intention
- * uses up one of its opens and unsuspends it until the session ends (or a block period starts).
+ * The rules. Opening a tracked app uses one of its opens and allows it until the session
+ * ends (or a block period starts). Outside a session the BlockerService covers the app.
  */
 object Blocker {
     private const val MIN = 60_000L
@@ -28,7 +20,6 @@ object Blocker {
 
     sealed class OpenResult {
         object Ok : OpenResult()
-        object NoShizuku : OpenResult()
         object Blocked : OpenResult()
         object Exhausted : OpenResult()
         data class Failed(val message: String) : OpenResult()
@@ -87,98 +78,24 @@ object Blocker {
         }
     }
 
-    /** Call from a background thread. On [OpenResult.Ok] the caller launches the app. */
+    /** Starts a session (uses one open). On [OpenResult.Ok] the caller launches the app. */
     fun open(ctx: Context, pkg: String): OpenResult {
-        if (!Sh.ready()) return OpenResult.NoShizuku
         val now = System.currentTimeMillis()
         val state = Store.load(ctx)
         val app = state.apps.firstOrNull { it.pkg == pkg } ?: return OpenResult.Failed("Ukendt app")
 
         when (status(state, app, now)) {
-            is Status.Active -> {
-                return if (Sh.setSuspended(pkg, false)) OpenResult.Ok else OpenResult.Failed("Kunne ikke frigive appen")
-            }
+            is Status.Active -> return OpenResult.Ok
             is Status.Blocked -> return OpenResult.Blocked
             is Status.Exhausted -> return OpenResult.Exhausted
             is Status.Available -> Unit
         }
 
         val end = minOf(now + app.sessionMinutes * MIN, nextBlockStart(state, now) ?: Long.MAX_VALUE)
-        if (!Sh.setSuspended(pkg, false)) return OpenResult.Failed("Kunne ikke frigive appen")
-
         Store.update(ctx) { s ->
             val history = s.opens[pkg].orEmpty().filter { it > now - app.windowHours * HOUR } + now
             s.copy(opens = s.opens + (pkg to history), sessions = s.sessions + (pkg to end))
         }
-        scheduleNext(ctx)
         return OpenResult.Ok
-    }
-
-    /** Brings every tracked app in line with the rules. Call from a background thread. */
-    fun reconcile(ctx: Context) {
-        val now = System.currentTimeMillis()
-        val state = Store.load(ctx)
-        if (!Sh.ready()) {
-            // Can't re-suspend without Shizuku: try again in a minute while sessions are open.
-            if (state.sessions.isNotEmpty()) scheduleAt(ctx, now + MIN)
-            return
-        }
-        val blocked = activeBlock(state, now) != null
-        val ended = mutableSetOf<String>()
-        for (app in state.apps) {
-            val end = state.sessions[app.pkg]
-            val allowed = !blocked && end != null && end > now
-            Sh.setSuspended(app.pkg, !allowed)
-            if (!allowed) ended += app.pkg
-        }
-        ended += state.sessions.keys.filter { k -> state.apps.none { it.pkg == k } }
-        Store.update(ctx) { s -> s.copy(sessions = s.sessions - ended) }
-        scheduleNext(ctx)
-    }
-
-    // ---------- alarms ----------
-
-    private fun alarmIntent(ctx: Context): PendingIntent = PendingIntent.getBroadcast(
-        ctx,
-        1,
-        Intent(ctx, ReconcileReceiver::class.java).setAction("dk.intention.app.RECONCILE"),
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-    )
-
-    private fun scheduleNext(ctx: Context) {
-        val next = Store.load(ctx).sessions.values.minOrNull()
-        if (next == null) {
-            ctx.getSystemService(AlarmManager::class.java)?.cancel(alarmIntent(ctx))
-        } else {
-            scheduleAt(ctx, next + 1_000)
-        }
-    }
-
-    private fun scheduleAt(ctx: Context, at: Long) {
-        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        val pi = alarmIntent(ctx)
-        val exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
-        try {
-            if (exactAllowed) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        } catch (e: SecurityException) {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
-        }
-    }
-}
-
-/** Fires when a session ends, and after reboot. */
-class ReconcileReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        val app = context.applicationContext
-        val pending = goAsync()
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                Sh.awaitBinder(5_000)
-                Blocker.reconcile(app)
-            } finally {
-                pending.finish()
-            }
-        }
     }
 }
