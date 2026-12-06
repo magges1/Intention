@@ -96,6 +96,7 @@ object Blocker {
             val history = s.opens[pkg].orEmpty().filter { it > now - app.windowHours * HOUR } + now
             s.copy(opens = s.opens + (pkg to history), sessions = s.sessions + (pkg to end))
         }
+        Stats.add(ctx, pkg, opens = 1)
         return OpenResult.Ok
     }
 }

@@ -98,6 +98,7 @@ class MainActivity : ComponentActivity() {
                         onOpenPlayProtect = { openPlayProtect(this) },
                         justUpdated = justUpdated,
                         onDismissUpdated = { justUpdated = false },
+                        onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
                     )
                 }
             }
@@ -113,6 +114,7 @@ class MainActivity : ComponentActivity() {
         blockerOn = isBlockerEnabled()
         batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
         appState = Store.load(this)
+        IntentionWidget.update(this)
     }
 
     private fun checkForUpdate(manual: Boolean) {
@@ -251,6 +253,7 @@ private fun MainScreen(
     onOpenPlayProtect: () -> Unit,
     justUpdated: Boolean,
     onDismissUpdated: () -> Unit,
+    onOpenStats: () -> Unit,
 ) {
     var tick by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -302,6 +305,11 @@ private fun MainScreen(
         item {
             OutlinedButton(onClick = { picking = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("+ Tilføj app")
+            }
+        }
+        if (state.apps.isNotEmpty()) {
+            item {
+                Button(onClick = onOpenStats, modifier = Modifier.fillMaxWidth()) { Text("📊 Ugeoversigt") }
             }
         }
 

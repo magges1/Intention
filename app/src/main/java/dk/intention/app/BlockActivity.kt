@@ -69,6 +69,7 @@ class BlockActivity : ComponentActivity() {
     }
 
     private fun close() {
+        pkg?.let { Stats.add(applicationContext, it, stopped = 1) }
         goHome(this)
         finish()
     }

@@ -69,6 +69,7 @@ object Store {
             .edit()
             .putString(KEY, toJson(next).toString())
             .commit()
+        IntentionWidget.update(ctx)
         next
     }
 
