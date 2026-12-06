@@ -69,6 +69,28 @@ class StatsActivity : ComponentActivity() {
                             }
                         }
                         item { Text("De seneste 7 dage. Tid tæller, mens appen er åben i en session. \"Blokeret\" tæller hver gang Intention stoppede en åbning.") }
+                        item {
+                            val tracked = state.apps.map { it.pkg }.toSet()
+                            val week = days.map { d -> stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { x, y -> x + y } }
+                            val total = week.fold(Stats.Day()) { x, y -> x + y }
+                            val todayDay = week.last()
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                Column(modifier = Modifier.padding(16.dp)) {
+                                    Text("Denne uge", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Row(modifier = Modifier.fillMaxWidth()) {
+                                        WeekNumber("${total.stopped}", "stoppet", Modifier.weight(1f))
+                                        WeekNumber("${total.opens}", "åbninger", Modifier.weight(1f))
+                                        WeekNumber(durationText(total.seconds), "brugt", Modifier.weight(1f))
+                                    }
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Text(
+                                        "I dag: ${todayDay.stopped} stoppet · ${todayDay.opens} åbninger · ${durationText(todayDay.seconds)}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                            }
+                        }
                         if (state.apps.isEmpty()) {
                             item { Text("Ingen apps endnu.") }
                         }
@@ -154,6 +176,14 @@ class StatsActivity : ComponentActivity() {
                 }
                 Text("Minutter pr. dag", style = MaterialTheme.typography.labelSmall)
             }
+        }
+    }
+
+    @Composable
+    private fun WeekNumber(value: String, label: String, modifier: Modifier = Modifier) {
+        Column(modifier = modifier) {
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(label, style = MaterialTheme.typography.bodySmall)
         }
     }
 
