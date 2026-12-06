@@ -3,6 +3,9 @@ package dk.intention.app
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
+
+internal fun today(): Long = LocalDate.now().toEpochDay()
 
 /** An app you limit: [opensAllowed] opens per rolling [windowHours], each lasting [sessionMinutes]. */
 data class TrackedApp(
@@ -11,7 +14,20 @@ data class TrackedApp(
     val opensAllowed: Int = 2,
     val windowHours: Int = 24,
     val sessionMinutes: Int = 10,
-)
+    /** First day (epoch day) of the current streak. Days before today since then are kept days. */
+    val streakSince: Long = today(),
+    val bestStreak: Int = 0,
+) {
+    fun streak(day: Long = today()): Int = (day - streakSince).coerceAtLeast(0).toInt()
+    fun best(day: Long = today()): Int = maxOf(bestStreak, streak(day))
+
+    /** The intention was broken today: streak restarts tomorrow. */
+    fun broken(day: Long = today()): TrackedApp = copy(streakSince = day + 1, bestStreak = best(day))
+
+    /** True if [other] allows more use than this. */
+    fun isLooserThan(other: TrackedApp): Boolean =
+        opensAllowed > other.opensAllowed || sessionMinutes > other.sessionMinutes || windowHours < other.windowHours
+}
 
 /** A daily period (minutes since midnight) where nothing can be opened. May wrap past midnight. */
 data class BlockWindow(val startMin: Int, val endMin: Int) {
@@ -66,6 +82,8 @@ object Store {
                     .put("opens", a.opensAllowed)
                     .put("hours", a.windowHours)
                     .put("minutes", a.sessionMinutes)
+                    .put("since", a.streakSince)
+                    .put("best", a.bestStreak)
             )
         }
         val blocks = JSONArray()
@@ -86,6 +104,7 @@ object Store {
     }
 
     private fun parse(o: JSONObject): AppState {
+        val now = today()
         val apps = o.optJSONArray("apps")?.let { arr ->
             (0 until arr.length()).map { i ->
                 val a = arr.getJSONObject(i)
@@ -95,6 +114,8 @@ object Store {
                     opensAllowed = a.optInt("opens", 2),
                     windowHours = a.optInt("hours", 24),
                     sessionMinutes = a.optInt("minutes", 10),
+                    streakSince = a.optLong("since", now),
+                    bestStreak = a.optInt("best", 0),
                 )
             }
         } ?: emptyList()

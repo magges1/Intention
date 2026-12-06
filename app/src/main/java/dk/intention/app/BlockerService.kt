@@ -70,6 +70,13 @@ class BlockerService : AccessibilityService() {
 
     override fun onInterrupt() = Unit
 
+    /** Called when the user switches the blocker off under Accessibility. */
+    override fun onUnbind(intent: Intent?): Boolean {
+        val t = today()
+        Store.update(this) { s -> s.copy(apps = s.apps.map { it.broken(t) }) }
+        return super.onUnbind(intent)
+    }
+
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()

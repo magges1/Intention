@@ -170,10 +170,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun saveApp(app: TrackedApp) {
+        var reset = false
         appState = Store.update(this) { s ->
-            val exists = s.apps.any { it.pkg == app.pkg }
-            s.copy(apps = if (exists) s.apps.map { if (it.pkg == app.pkg) app else it } else s.apps + app)
+            val old = s.apps.firstOrNull { it.pkg == app.pkg }
+            if (old == null) {
+                s.copy(apps = s.apps + app)
+            } else {
+                val updated = if (app.isLooserThan(old)) app.broken().also { reset = true } else app
+                s.copy(apps = s.apps.map { if (it.pkg == app.pkg) updated else it })
+            }
         }
+        if (reset) toast("Grænsen er lempet – streaken starter forfra")
     }
 
     private fun removeApp(app: TrackedApp) {
@@ -197,7 +204,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun removeBlock(block: BlockWindow) {
-        appState = Store.update(this) { s -> s.copy(blocks = s.blocks - block) }
+        val t = today()
+        appState = Store.update(this) { s -> s.copy(blocks = s.blocks - block, apps = s.apps.map { it.broken(t) }) }
+        toast("Perioden er slettet – streaks starter forfra")
     }
 
     private fun launchableApps(): List<Pair<String, String>> {
@@ -255,6 +264,7 @@ private fun MainScreen(
     var picking by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<TrackedApp?>(null) }
     var confirmRemove by remember { mutableStateOf<TrackedApp?>(null) }
+    var confirmRemoveBlock by remember { mutableStateOf<BlockWindow?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -303,7 +313,7 @@ private fun MainScreen(
             )
         }
         items(state.blocks) { block ->
-            BlockRow(block, active = block.contains(Blocker.minuteOfDay(now)), onRemove = { onRemoveBlock(block) })
+            BlockRow(block, active = block.contains(Blocker.minuteOfDay(now)), onRemove = { confirmRemoveBlock = block })
         }
         item {
             OutlinedButton(onClick = onAddBlock, modifier = Modifier.fillMaxWidth()) {
@@ -331,9 +341,25 @@ private fun MainScreen(
         )
     }
 
+    confirmRemoveBlock?.let { block ->
+        AlertDialog(
+            onDismissRequest = { confirmRemoveBlock = null },
+            title = { Text("Slet ${block.label()}?") },
+            text = { Text("Det lemper dine intentioner, så alle streaks starter forfra.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemoveBlock(block)
+                    confirmRemoveBlock = null
+                }) { Text("Slet") }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemoveBlock = null }) { Text("Annuller") } },
+        )
+    }
+
     editing?.let { app ->
         EditAppDialog(
             initial = app,
+            isNew = state.apps.none { it.pkg == app.pkg },
             onDismiss = { editing = null },
             onSave = {
                 onSaveApp(it)
@@ -464,6 +490,12 @@ private fun AppCard(
                         "${app.opensAllowed} × ${app.sessionMinutes} min ${periodText(app.windowHours)}",
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    val streak = app.streak()
+                    Text(
+                        "🔥 $streak ${if (streak == 1) "dag" else "dage"} i træk · rekord ${app.best()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
                 Button(onClick = onOpen, enabled = canOpen) { Text("Åbn") }
             }
@@ -545,7 +577,7 @@ private fun PickAppDialog(
 }
 
 @Composable
-private fun EditAppDialog(initial: TrackedApp, onDismiss: () -> Unit, onSave: (TrackedApp) -> Unit) {
+private fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () -> Unit, onSave: (TrackedApp) -> Unit) {
     var opens by remember { mutableIntStateOf(initial.opensAllowed) }
     var hours by remember { mutableIntStateOf(initial.windowHours) }
     var minutes by remember { mutableIntStateOf(initial.sessionMinutes) }
@@ -573,6 +605,14 @@ private fun EditAppDialog(initial: TrackedApp, onDismiss: () -> Unit, onSave: (T
                     onMinus = { minutes = step(MINUTE_OPTIONS, minutes, -1) },
                     onPlus = { minutes = step(MINUTE_OPTIONS, minutes, 1) },
                 )
+                val draft = initial.copy(opensAllowed = opens, windowHours = hours, sessionMinutes = minutes)
+                if (!isNew && draft.isLooserThan(initial) && initial.streak() > 0) {
+                    Text(
+                        "Du lemper grænsen – din streak på ${initial.streak()} dage starter forfra.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             }
         },
         confirmButton = {

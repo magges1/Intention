@@ -113,6 +113,10 @@ class BlockActivity : ComponentActivity() {
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
             )
+            if (app != null && app.streak() > 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("🔥 ${app.streak()} ${if (app.streak() == 1) "dag" else "dage"} i træk – hold den!")
+            }
             Spacer(modifier = Modifier.height(24.dp))
 
             if (app == null) {
