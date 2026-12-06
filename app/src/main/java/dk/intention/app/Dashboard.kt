@@ -324,7 +324,7 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HeroStat("Stoppet", "${m.today.stopped}", Modifier.weight(1f))
-                HeroStat("Åbninger", "${m.today.opens}", Modifier.weight(1f))
+                HeroStat("Åbnet", "${m.today.opens}", Modifier.weight(1f))
                 HeroStat("Bedste streak", "🔥 $bestStreak", Modifier.weight(1f))
             }
         }

@@ -174,7 +174,7 @@ class StatsActivity : ComponentActivity() {
                     Spacer(modifier = Modifier.height(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Tile("${week.stopped}", "stoppet", Modifier.weight(1f))
-                        Tile("${week.opens}", "åbninger", Modifier.weight(1f))
+                        Tile("${week.opens}", "åbnet", Modifier.weight(1f))
                         Tile(avgScreen?.let { shortDuration(it) } ?: "–", "snit/dag", Modifier.weight(1f))
                     }
                 }
@@ -239,7 +239,7 @@ class StatsActivity : ComponentActivity() {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             } else {
-                Box(modifier = Modifier.fillMaxWidth().height(130.dp)) {
+                Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val y = size.height * (1f - goalMin.toFloat() / max)
                         drawLine(
@@ -258,7 +258,13 @@ class StatsActivity : ComponentActivity() {
                         minutes.forEach { m ->
                             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 if (m > 0) {
-                                    Text(compact(m), style = MaterialTheme.typography.labelSmall, color = muted)
+                                    Text(
+                                        compact(m),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                    )
                                     Spacer(modifier = Modifier.height(4.dp))
                                 }
                                 Box(
@@ -385,10 +391,9 @@ class StatsActivity : ComponentActivity() {
 
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                "Før lå du til ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))} på skærmen i resten af livet " +
-                    "(ud fra ${Profile.LIFE_EXPECTANCY} års levealder). \"Nu\" er dit snit for hele dage siden start.",
-                style = MaterialTheme.typography.bodySmall,
-                color = muted,
+                "Før: ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))} af resten af dit liv på skærmen.",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
             )
             TextButton(
                 onClick = { startActivity(android.content.Intent(this@StatsActivity, OnboardingActivity::class.java)) },
@@ -479,7 +484,7 @@ class StatsActivity : ComponentActivity() {
             Spacer(modifier = Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
                 Number("${total.stopped}", "stoppet", Modifier.weight(1f), highlight = true)
-                Number("${total.opens}", "åbninger", Modifier.weight(1f))
+                Number("${total.opens}", "åbnet", Modifier.weight(1f))
                 Number(durationText(total.seconds), "brugt", Modifier.weight(1f))
             }
             Spacer(modifier = Modifier.height(14.dp))
