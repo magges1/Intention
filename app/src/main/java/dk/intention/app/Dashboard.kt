@@ -26,6 +26,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,6 +56,9 @@ internal class DashboardModel(
     val batteryOk: Boolean,
     val state: AppState,
     val today: Stats.Day,
+    val profile: Profile.Data?,
+    val screenTodaySeconds: Int,
+    val lifeLine: String?,
     val newVersion: Int?,
     val justUpdated: Boolean,
 )
@@ -122,6 +126,12 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
             }
         }
         item { Spacer(modifier = Modifier.height(14.dp)) }
+
+        // ---- screen time vs goal, and the years you're getting back
+        m.profile?.let { p ->
+            item { ScreenTimeBlock(p, m.screenTodaySeconds, m.lifeLine, a.onOpenStats) }
+            item { Spacer(modifier = Modifier.height(18.dp)) }
+        }
 
         // ---- only when something needs attention
         if (!m.blockerOn) item { Notice { BlockerNotice(a.onEnableBlocker, a.onOpenAppInfo) } }
@@ -231,6 +241,45 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
 }
 
 // ------------------------------------------------------------------ pieces
+
+@Composable
+private fun ScreenTimeBlock(p: Profile.Data, todaySeconds: Int, lifeLine: String?, onClick: () -> Unit) {
+    val minutes = todaySeconds / 60
+    val over = minutes > p.goalMin
+    val progress = (minutes.toFloat() / p.goalMin).coerceIn(0f, 1f)
+    val barColor = if (over) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 6.dp),
+    ) {
+        Label("Skærmtid i dag")
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(shortDuration(minutes), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                "af ${shortDuration(p.goalMin)}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+        }
+        Spacer(modifier = Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { progress },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+            color = barColor,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            drawStopIndicator = {},
+        )
+        if (lifeLine != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(lifeLine, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
 
 @Composable
 private fun Label(text: String, modifier: Modifier = Modifier) {

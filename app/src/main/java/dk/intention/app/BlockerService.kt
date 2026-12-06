@@ -1,6 +1,7 @@
 package dk.intention.app
 
 import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +27,10 @@ class BlockerService : AccessibilityService() {
     private val pendingMs = HashMap<String, Long>()
     private var lastFlush = System.currentTimeMillis()
 
+    // Total screen time (screen on and unlocked)
+    private var screenSince = System.currentTimeMillis()
+    private var pendingScreenMs = 0L
+
     // Session end time we already warned about, per app
     private val warned = HashMap<String, Long>()
 
@@ -33,6 +38,7 @@ class BlockerService : AccessibilityService() {
         override fun run() {
             val now = System.currentTimeMillis()
             accountTime(now)
+            accountScreen(now)
             check(currentPkg)
             warnBeforeEnd(now)
             if (now - lastFlush >= 30_000) flush(now)
@@ -117,8 +123,22 @@ class BlockerService : AccessibilityService() {
         }
     }
 
+    private fun accountScreen(now: Long) {
+        val elapsed = now - screenSince
+        screenSince = now
+        if (elapsed <= 0) return
+        val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: false
+        val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked ?: true
+        if (interactive && !locked) pendingScreenMs += elapsed.coerceAtMost(10_000)
+    }
+
     private fun flush(now: Long) {
         lastFlush = now
+        val screenSeconds = (pendingScreenMs / 1000).toInt()
+        if (screenSeconds > 0) {
+            Stats.add(this, Stats.SCREEN, seconds = screenSeconds)
+            pendingScreenMs -= screenSeconds * 1000L
+        }
         if (pendingMs.isNotEmpty()) {
             val tracked = Store.load(this).apps.map { it.pkg }.toSet()
             pendingMs.forEach { (p, ms) ->

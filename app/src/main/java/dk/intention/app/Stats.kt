@@ -10,6 +10,9 @@ object Stats {
         operator fun plus(o: Day) = Day(opens + o.opens, seconds + o.seconds, stopped + o.stopped)
     }
 
+    /** Pseudo-package for total unlocked screen time. */
+    const val SCREEN = "__screen__"
+
     private const val PREFS = "stats"
     private const val KEY = "days"
     private const val KEEP_DAYS = 28

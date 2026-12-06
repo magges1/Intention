@@ -68,6 +68,9 @@ class MainActivity : ComponentActivity() {
     private var currentVersion = 0
     private var justUpdated by mutableStateOf(false)
     private var todayStats by mutableStateOf(Stats.Day())
+    private var profile by mutableStateOf<Profile.Data?>(null)
+    private var screenToday by mutableStateOf(0)
+    private var lifeLine by mutableStateOf<String?>(null)
     private var weekSeconds by mutableStateOf(List(7) { 0 })
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
         justUpdated = meta.getInt("lastVersion", 0) < currentVersion
         meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
+        if (Profile.load(this) == null) startActivity(Intent(this, OnboardingActivity::class.java))
         enableEdgeToEdge()
         setContent {
             IntentionTheme {
@@ -87,6 +91,9 @@ class MainActivity : ComponentActivity() {
                             batteryOk = batteryOk,
                             state = appState,
                             today = todayStats,
+                            profile = profile,
+                            screenTodaySeconds = screenToday,
+                            lifeLine = lifeLine,
                             newVersion = newVersion,
                             justUpdated = justUpdated,
                         ),
@@ -133,6 +140,9 @@ class MainActivity : ComponentActivity() {
         val t = today()
         fun dayTotal(d: Long) = stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { acc, x -> acc + x }
         todayStats = dayTotal(t)
+        screenToday = stats[t]?.get(Stats.SCREEN)?.seconds ?: 0
+        profile = Profile.load(this)
+        lifeLine = profile?.let { Profile.lifeLine(this, it) }
         weekSeconds = (6 downTo 0).map { dayTotal(t - it).seconds }
     }
 

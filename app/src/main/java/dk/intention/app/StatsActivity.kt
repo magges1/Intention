@@ -91,6 +91,7 @@ class StatsActivity : ComponentActivity() {
                                 }
                             }
                         }
+                        Profile.load(this@StatsActivity)?.let { p -> item { LifeCard(p, stats, days) } }
                         if (state.apps.isEmpty()) {
                             item { Text("Ingen apps endnu.") }
                         }
@@ -175,6 +176,62 @@ class StatsActivity : ComponentActivity() {
                     }
                 }
                 Text("Minutter pr. dag", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+
+    @Composable
+    private fun LifeCard(p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, days: List<Long>) {
+        val screen = days.map { stats[it]?.get(Stats.SCREEN)?.seconds ?: 0 }
+        val maxSec = (screen.maxOrNull() ?: 0).coerceAtLeast(p.goalMin * 60)
+        val avg = Profile.averageMinutes(this, p)
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text("Skærmtid og dit liv", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    WeekNumber(shortDuration(p.baselineMin), "før", Modifier.weight(1f))
+                    WeekNumber(avg?.let { shortDuration(it.toInt()) } ?: "–", "snit nu", Modifier.weight(1f))
+                    WeekNumber(shortDuration(p.goalMin), "mål", Modifier.weight(1f))
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(90.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    days.zip(screen).forEach { (day, sec) ->
+                        Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            val over = sec / 60 > p.goalMin
+                            Box(
+                                modifier = Modifier
+                                    .width(18.dp)
+                                    .height((60f * sec / maxSec).dp.coerceAtLeast(2.dp))
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(
+                                        when {
+                                            sec == 0 -> MaterialTheme.colorScheme.surfaceVariant
+                                            over -> MaterialTheme.colorScheme.error
+                                            else -> MaterialTheme.colorScheme.primary
+                                        }
+                                    ),
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(dayLabel(day), style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(Profile.lifeLine(this@StatsActivity, p), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    "Før: ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))} af resten af dit liv på skærmen. " +
+                        "Ud fra ${Profile.LIFE_EXPECTANCY} års levealder.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(
+                    onClick = { startActivity(android.content.Intent(this@StatsActivity, OnboardingActivity::class.java)) },
+                    contentPadding = PaddingValues(0.dp),
+                ) { Text("Ret dine svar") }
             }
         }
     }

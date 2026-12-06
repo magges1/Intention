@@ -38,6 +38,10 @@
             android:taskAffinity="" />
 
         <activity
+            android:name=".OnboardingActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".StatsActivity"
             android:exported="false" />
 
