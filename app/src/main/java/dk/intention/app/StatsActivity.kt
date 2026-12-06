@@ -1,6 +1,11 @@
 package dk.intention.app
 
 import android.os.Bundle
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -71,6 +76,16 @@ class StatsActivity : ComponentActivity() {
                             val perDay = days.map { d -> stats[d]?.get(app.pkg) ?: Stats.Day() }
                             AppStatsCard(app, days, perDay)
                         }
+                        item {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Intention 1.${Updater.currentVersion(this@StatsActivity)}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = ::checkForUpdate) { Text("Søg efter opdatering") }
+                            }
+                        }
                     }
                 }
             }
@@ -139,6 +154,19 @@ class StatsActivity : ComponentActivity() {
                 }
                 Text("Minutter pr. dag", style = MaterialTheme.typography.labelSmall)
             }
+        }
+    }
+
+    private fun checkForUpdate() {
+        lifecycleScope.launch {
+            val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
+            val msg = when {
+                latest == null -> "Kunne ikke tjekke for opdatering"
+                latest > Updater.currentVersion(this@StatsActivity) -> "Ny version klar – se forsiden"
+                else -> "Du har den nyeste version"
+            }
+            Toast.makeText(this@StatsActivity, msg, Toast.LENGTH_SHORT).show()
+            if (latest != null && latest > Updater.currentVersion(this@StatsActivity)) finish()
         }
     }
 

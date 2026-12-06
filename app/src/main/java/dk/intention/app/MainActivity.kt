@@ -77,8 +77,7 @@ class MainActivity : ComponentActivity() {
         justUpdated = meta.getInt("lastVersion", 0) < currentVersion
         meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
-        checkForUpdate(manual = false)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge()
         setContent {
             IntentionTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -88,8 +87,6 @@ class MainActivity : ComponentActivity() {
                             batteryOk = batteryOk,
                             state = appState,
                             today = todayStats,
-                            weekSeconds = weekSeconds,
-                            currentVersion = currentVersion,
                             newVersion = newVersion,
                             justUpdated = justUpdated,
                         ),
@@ -97,7 +94,6 @@ class MainActivity : ComponentActivity() {
                             onEnableBlocker = ::openAccessibilitySettings,
                             onOpenAppInfo = ::openAppInfo,
                             onFixBattery = ::requestBatteryExemption,
-                            onOpen = ::openApp,
                             onSaveApp = ::saveApp,
                             onRemoveApp = ::removeApp,
                             onAddBlock = ::addBlock,
@@ -105,7 +101,6 @@ class MainActivity : ComponentActivity() {
                             loadApps = ::launchableApps,
                             iconFor = { appIcon(this, it) },
                             onDownloadUpdate = ::downloadUpdate,
-                            onCheckUpdate = { checkForUpdate(manual = true) },
                             onOpenPlayProtect = { openPlayProtect(this) },
                             onDismissUpdated = { justUpdated = false },
                             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
@@ -120,6 +115,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         refresh()
+        checkForUpdate(manual = false)
     }
 
     private fun refresh() {
@@ -310,7 +306,13 @@ internal fun PickAppDialog(
 }
 
 @Composable
-internal fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () -> Unit, onSave: (TrackedApp) -> Unit) {
+internal fun EditAppDialog(
+    initial: TrackedApp,
+    isNew: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (TrackedApp) -> Unit,
+    onRemove: (() -> Unit)? = null,
+) {
     var opens by remember { mutableIntStateOf(initial.opensAllowed) }
     var hours by remember { mutableIntStateOf(initial.windowHours) }
     var minutes by remember { mutableIntStateOf(initial.sessionMinutes) }
@@ -338,6 +340,13 @@ internal fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () ->
                     onMinus = { minutes = step(MINUTE_OPTIONS, minutes, -1) },
                     onPlus = { minutes = step(MINUTE_OPTIONS, minutes, 1) },
                 )
+                Web.domainsFor(initial.pkg).firstOrNull()?.let { site ->
+                    Text(
+                        "Gælder også $site i browseren.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 val draft = initial.copy(opensAllowed = opens, windowHours = hours, sessionMinutes = minutes)
                 if (!isNew && draft.isLooserThan(initial) && initial.streak() > 0) {
                     Text(
@@ -353,7 +362,14 @@ internal fun EditAppDialog(initial: TrackedApp, isNew: Boolean, onDismiss: () ->
                 onSave(initial.copy(opensAllowed = opens, windowHours = hours, sessionMinutes = minutes))
             }) { Text("Gem") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuller") } },
+        dismissButton = {
+            Row {
+                if (onRemove != null) {
+                    TextButton(onClick = onRemove) { Text("Fjern", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onDismiss) { Text("Annuller") }
+            }
+        },
     )
 }
 
