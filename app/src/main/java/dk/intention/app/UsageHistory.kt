@@ -56,21 +56,35 @@ object UsageHistory {
      * Exact unlocked-screen minutes per day from [fromDay] until now, built from the phone's
      * app-switch events (launcher, keyboard and system UI excluded). Null without usage access.
      */
+    /** Unlocked-screen minutes per day, without the apps the user chose not to count. */
     fun minutesPerDay(ctx: Context, fromDay: Long): Map<Long, Int>? {
+        val skip = ScreenExclusions.get(ctx)
+        return perAppPerDay(ctx, fromDay)?.mapValues { (_, apps) ->
+            (apps.filterKeys { it !in skip }.values.sum() / 60_000).toInt()
+        }
+    }
+
+    /**
+     * Milliseconds per app per day from [fromDay] until now, built from the phone's app-switch
+     * events (launcher, keyboard and system UI never count). Null without usage access.
+     */
+    fun perAppPerDay(ctx: Context, fromDay: Long): Map<Long, Map<String, Long>>? {
         if (!hasAccess(ctx)) return null
         return try {
             val usm = ctx.getSystemService(UsageStatsManager::class.java) ?: return null
             val zone = ZoneId.systemDefault()
             val end = System.currentTimeMillis()
             val skip = excluded(ctx)
-            val ms = HashMap<Long, Long>()
+            val ms = HashMap<Long, HashMap<String, Long>>()
 
-            fun add(from: Long, to: Long) {
+            fun add(pkg: String, from: Long, to: Long) {
+                if (pkg in skip) return
                 var a = from
                 while (a < to) {
                     val day = Instant.ofEpochMilli(a).atZone(zone).toLocalDate().toEpochDay()
                     val b = minOf(to, startOfDay(day + 1, zone))
-                    ms[day] = (ms[day] ?: 0L) + (b - a)
+                    val forDay = ms.getOrPut(day) { HashMap() }
+                    forDay[pkg] = (forDay[pkg] ?: 0L) + (b - a)
                     a = b
                 }
             }
@@ -84,25 +98,25 @@ object UsageHistory {
                 events.getNextEvent(e)
                 when (e.eventType) {
                     android.app.usage.UsageEvents.Event.MOVE_TO_FOREGROUND -> {
-                        current?.let { if (it !in skip) add(since, e.timeStamp) }
+                        current?.let { add(it, since, e.timeStamp) }
                         current = e.packageName
                         since = e.timeStamp
                     }
                     android.app.usage.UsageEvents.Event.MOVE_TO_BACKGROUND -> {
                         if (e.packageName == current) {
-                            if (current !in skip) add(since, e.timeStamp)
+                            add(e.packageName, since, e.timeStamp)
                             current = null
                         }
                     }
                     android.app.usage.UsageEvents.Event.SCREEN_NON_INTERACTIVE,
                     android.app.usage.UsageEvents.Event.KEYGUARD_SHOWN -> {
-                        current?.let { if (it !in skip) add(since, e.timeStamp) }
+                        current?.let { add(it, since, e.timeStamp) }
                         current = null
                     }
                 }
             }
-            current?.let { if (it !in skip) add(since, end) }
-            ms.mapValues { (it.value / 60_000).toInt() }
+            current?.let { add(it, since, end) }
+            ms
         } catch (e: Exception) {
             null
         }
@@ -158,6 +172,10 @@ object ScreenTime {
         }
     }
 
+    fun invalidate() {
+        cache = null
+    }
+
     /** Today's minutes, cached for 30 seconds (the dashboard asks often). */
     fun today(ctx: Context): Int {
         val t = today()
@@ -166,5 +184,20 @@ object ScreenTime {
         val map = minutesByDay(ctx, listOf(t))
         cache = now to map
         return map[t] ?: 0
+    }
+}
+
+/** Apps the user chose not to count as screen time (e.g. Maps while driving). */
+object ScreenExclusions {
+    private const val PREFS = "screen"
+    private const val KEY = "excluded"
+
+    fun get(ctx: Context): Set<String> =
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getStringSet(KEY, emptySet()).orEmpty()
+
+    fun set(ctx: Context, pkg: String, excluded: Boolean) {
+        val next = get(ctx).toMutableSet().apply { if (excluded) add(pkg) else remove(pkg) }
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putStringSet(KEY, next).apply()
+        ScreenTime.invalidate()
     }
 }

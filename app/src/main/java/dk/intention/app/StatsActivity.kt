@@ -35,6 +35,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +76,8 @@ class StatsActivity : ComponentActivity() {
         val appDays = days.map { d -> stats[d].orEmpty().filterKeys { it in tracked }.values.fold(Stats.Day()) { x, y -> x + y } }
         val week = appDays.fold(Stats.Day()) { x, y -> x + y }
         val byDay = ScreenTime.minutesByDay(this, days)
+        val perApp = UsageHistory.perAppPerDay(this, days.first())
+        val excluded = ScreenExclusions.get(this)
         val screen = days.map { byDay[it] ?: 0 }
         val measured = screen.dropLast(1).filter { it > 0 } // whole days only
         val avgScreen = if (measured.isEmpty()) null else measured.average().toInt()
@@ -87,13 +95,13 @@ class StatsActivity : ComponentActivity() {
                   Box {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 28.dp),
+                        contentPadding = PaddingValues(bottom = 96.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         item { WeekHero(week, savedMin, avgScreen) }
 
                         if (profile != null) {
-                            item { Box(Modifier.padding(horizontal = 16.dp)) { ScreenChart(days, screen, profile.goalMin) } }
+                            item { Box(Modifier.padding(horizontal = 16.dp)) { ScreenChart(days, screen, profile.goalMin, perApp, excluded) } }
                             item { Box(Modifier.padding(horizontal = 16.dp)) { LifeCard(profile, avgSinceStart) } }
                         }
 
@@ -219,15 +227,27 @@ class StatsActivity : ComponentActivity() {
         }
     }
 
-    /** Screen time per day as bars, with a dashed line at the goal. */
+    /**
+     * Screen time per day as bars with a dashed goal line. Tap a day to unfold which apps
+     * the time went to; tap an app to stop counting it (e.g. Maps).
+     */
     @Composable
-    private fun ScreenChart(days: List<Long>, minutes: List<Int>, goalMin: Int) {
+    private fun ScreenChart(
+        days: List<Long>,
+        minutes: List<Int>,
+        goalMin: Int,
+        perApp: Map<Long, Map<String, Long>>?,
+        excluded: Set<String>,
+    ) {
         val primary = MaterialTheme.colorScheme.primary
         val over = MaterialTheme.colorScheme.error
         val track = MaterialTheme.colorScheme.surfaceVariant
         val muted = MaterialTheme.colorScheme.onSurfaceVariant
         val max = (minutes.maxOrNull() ?: 0).coerceAtLeast((goalMin * 1.4).toInt())
         val empty = minutes.all { it == 0 }
+        var selected by remember { mutableStateOf(days.last()) }
+        var showAll by remember { mutableStateOf(false) }
+        var confirm by remember { mutableStateOf<String?>(null) }
 
         NiceCard {
             CardTitle("Skærmtid pr. dag", trailing = "mål ${shortDuration(goalMin)}")
@@ -238,61 +258,196 @@ class StatsActivity : ComponentActivity() {
                     color = muted,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-            } else {
-                Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val y = size.height * (1f - goalMin.toFloat() / max)
-                        drawLine(
-                            color = muted.copy(alpha = 0.6f),
-                            start = Offset(0f, y),
-                            end = Offset(size.width, y),
-                            strokeWidth = 1.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        minutes.forEach { m ->
-                            Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                if (m > 0) {
-                                    Text(
-                                        compact(m),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                    )
-                                    Spacer(modifier = Modifier.height(4.dp))
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .width(22.dp)
-                                        .height((110f * m / max).dp.coerceAtLeast(4.dp))
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            when {
-                                                m == 0 -> track
-                                                m > goalMin -> over
-                                                else -> primary
-                                            }
-                                        ),
+                return@NiceCard
+            }
+            Box(modifier = Modifier.fillMaxWidth().height(150.dp)) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val y = size.height * (1f - goalMin.toFloat() / max)
+                    drawLine(
+                        color = muted.copy(alpha = 0.6f),
+                        start = Offset(0f, y),
+                        end = Offset(size.width, y),
+                        strokeWidth = 1.5.dp.toPx(),
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    days.zip(minutes).forEach { (d, m) ->
+                        val isSel = d == selected
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable { selected = d; showAll = false },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                        ) {
+                            if (m > 0) {
+                                Text(
+                                    compact(m),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isSel) MaterialTheme.colorScheme.onSurface else muted,
+                                    maxLines = 1,
                                 )
+                                Spacer(modifier = Modifier.height(4.dp))
                             }
+                            val base = when {
+                                m == 0 -> track
+                                m > goalMin -> over
+                                else -> primary
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(22.dp)
+                                    .height((110f * m / max).dp.coerceAtLeast(4.dp))
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (isSel || m == 0) base else base.copy(alpha = 0.45f)),
+                            )
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(8.dp))
-                DayLabels(days)
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            DayLabels(days, selected)
+
+            // ---- unfolded: what the selected day went to
+            Spacer(modifier = Modifier.height(18.dp))
+            if (perApp == null) {
+                Text("Se hvilke apps tiden går til", fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Kræver adgang til brugsdata.",
+                    color = muted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                TextButton(onClick = { UsageHistory.openSettings(this@StatsActivity) }, contentPadding = PaddingValues(0.dp)) {
+                    Text("Giv adgang")
+                }
+                return@NiceCard
+            }
+            val dayApps = perApp[selected].orEmpty()
+                .filterKeys { it !in excluded }
+                .mapValues { (it.value / 60_000).toInt() }
+                .filterValues { it >= 1 }
+                .entries.sortedByDescending { it.value }
+            val dayTotal = dayApps.sumOf { it.value }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(longDay(selected), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text(shortDuration(dayTotal), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            if (dayApps.isEmpty()) {
+                Text("Ingen skærmtid registreret.", color = muted, style = MaterialTheme.typography.bodyMedium)
+            }
+            val topMax = (dayApps.firstOrNull()?.value ?: 1).coerceAtLeast(1)
+            (if (showAll) dayApps else dayApps.take(6)).forEach { (pkg, m) ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable { confirm = pkg }
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val icon = remember(pkg) { appIcon(this@StatsActivity, pkg) }
+                    if (icon != null) {
+                        Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(26.dp).clip(RoundedCornerShape(7.dp)))
+                    } else {
+                        Spacer(modifier = Modifier.size(26.dp))
+                    }
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(appLabel(this@StatsActivity, pkg), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                        Spacer(modifier = Modifier.height(3.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth((m.toFloat() / topMax).coerceIn(0.03f, 1f))
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(primary),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Text(
+                        shortDuration(m),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.width(64.dp),
+                    )
+                }
+            }
+            if (dayApps.size > 6) {
+                TextButton(onClick = { showAll = !showAll }, contentPadding = PaddingValues(0.dp)) {
+                    Text(if (showAll) "Vis færre" else "Vis alle ${dayApps.size} apps")
+                }
+            }
+            Text(
+                "Tryk på en dag for at se den. Tryk på en app for ikke at tælle den med.",
+                style = MaterialTheme.typography.bodySmall,
+                color = muted,
+            )
+
+            // ---- apps not counted
+            if (excluded.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("TÆLLES IKKE MED", style = MaterialTheme.typography.labelMedium, color = muted)
+                excluded.forEach { pkg ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable {
+                                ScreenExclusions.set(this@StatsActivity, pkg, false)
+                                recreate()
+                            }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(appLabel(this@StatsActivity, pkg), modifier = Modifier.weight(1f))
+                        Text("Tæl med igen", color = primary, style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+        }
+
+        confirm?.let { pkg ->
+            AlertDialog(
+                onDismissRequest = { confirm = null },
+                title = { Text("Tæl ikke ${appLabel(this@StatsActivity, pkg)} med?") },
+                text = {
+                    Text(
+                        "Tiden i appen fjernes fra din skærmtid overalt – forside, uge, \"Dit liv\" og aftenbeskeden. " +
+                            "Du kan fortryde det her. Tip: Opdater din \"før\"-tid under Ret dine svar, så sammenligningen er fair.",
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        ScreenExclusions.set(this@StatsActivity, pkg, true)
+                        confirm = null
+                        recreate()
+                    }) { Text("Tæl ikke med") }
+                },
+                dismissButton = { TextButton(onClick = { confirm = null }) { Text("Annuller") } },
+            )
         }
     }
 
+    private fun longDay(day: Long): String {
+        val d = LocalDate.ofEpochDay(day)
+        val name = if (day == today()) "I dag"
+        else d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("da")).replaceFirstChar { it.uppercase() }
+        return "$name ${d.dayOfMonth}. ${d.month.getDisplayName(TextStyle.SHORT, Locale("da")).trimEnd('.')}"
+    }
+
     @Composable
-    private fun DayLabels(days: List<Long>) {
-        val t = today()
+    private fun DayLabels(days: List<Long>, selected: Long = today()) {
+        val t = selected
         Row(modifier = Modifier.fillMaxWidth()) {
             days.forEach { d ->
                 Text(

@@ -104,7 +104,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
     Box {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        contentPadding = PaddingValues(bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // ---- dashboard on top (tap for the week view)

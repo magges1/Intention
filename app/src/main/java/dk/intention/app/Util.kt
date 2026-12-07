@@ -65,3 +65,15 @@ internal fun openPlayProtect(ctx: Context) {
         }
     }
 }
+
+private val labelCache = HashMap<String, String>()
+
+internal fun appLabel(ctx: Context, pkg: String): String = synchronized(labelCache) {
+    labelCache.getOrPut(pkg) {
+        try {
+            ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString()
+        } catch (e: Exception) {
+            pkg.substringAfterLast('.')
+        }
+    }
+}

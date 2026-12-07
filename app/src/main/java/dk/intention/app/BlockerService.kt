@@ -139,7 +139,8 @@ class BlockerService : AccessibilityService() {
         if (elapsed <= 0) return
         val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: false
         val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked ?: true
-        if (interactive && !locked) pendingScreenMs += elapsed.coerceAtMost(10_000)
+        val counted = currentPkg?.let { it !in ScreenExclusions.get(this) } ?: true
+        if (interactive && !locked && counted) pendingScreenMs += elapsed.coerceAtMost(10_000)
     }
 
     private fun flush(now: Long) {
