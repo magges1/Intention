@@ -365,11 +365,6 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeroStat("Stoppet i dag", "${m.today.stopped}", Modifier.weight(1f))
-                HeroStat("Åbnet i dag", "${m.today.opens}", Modifier.weight(1f))
-                HeroStat("Bedste streak", "🔥 $bestStreak", Modifier.weight(1f))
-            }
             if (p != null) {
                 Text(
                     "Ret dine svar",
