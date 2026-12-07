@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.fillMaxHeight
 
@@ -297,68 +299,102 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
             Spacer(modifier = Modifier.height(22.dp))
 
             if (p != null) {
-                // ---- Dit liv: the years you're getting back
+                // ---- Dit liv: one stacked bar = your baseline years, green = taken back, line = goal
                 val goalYears = Profile.yearsBack(p, p.goalMin.toDouble())
                 val nowYears = m.avgNow?.let { Profile.yearsBack(p, it.toDouble()) }
-                val progress = nowYears?.let { (it / goalYears).toFloat().coerceIn(0f, 1f) } ?: 0f
+                val baseYears = Profile.yearsOnScreen(p.age, p.baselineMin.toDouble())
+                val back = (nowYears ?: 0.0).coerceIn(0.0, baseYears)
+                val goalFrac = (goalYears / baseYears).toFloat().coerceIn(0f, 1f)
+                val green = Color(0xFF4ADE80)
                 val daysPerYear = m.avgNow?.let { ((p.baselineMin - it) * 365.0 / (60 * 24)).roundToInt() }
 
                 Text("DIT LIV", color = soft, style = MaterialTheme.typography.labelLarge)
-                when {
-                    nowYears == null -> {
-                        Text(yearsText(goalYears), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                        Text("kan du få tilbage, hvis du rammer dit mål", color = soft, style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(62.dp)) {
+                    val w = maxWidth
+                    val gx = w * goalFrac
+                    // goal label above the marker
+                    Text(
+                        "Mål",
+                        color = white,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.offset(x = (gx - 12.dp).coerceIn(0.dp, w - 28.dp)),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .height(36.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color.White.copy(alpha = 0.16f)),
+                    ) {
+                        if (back > 0.0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .weight(back.toFloat())
+                                    .background(green),
+                            )
+                        }
+                        if (baseYears - back > 0.0) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .weight((baseYears - back).toFloat())
+                                    .background(Color.White.copy(alpha = 0.30f)),
+                            )
+                        }
                     }
-                    nowYears > 0.05 -> {
-                        Text("+${yearsText(nowYears)}", color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                        Text("af dit liv tilbage med dit nuværende tempo", color = soft, style = MaterialTheme.typography.titleMedium)
-                    }
-                    else -> {
-                        Text("±0 år", color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                        Text("du ligger på din gamle vane – i morgen er en ny chance", color = soft, style = MaterialTheme.typography.titleMedium)
-                    }
+                    // goal marker
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .offset(x = (gx - 2.dp).coerceIn(0.dp, w - 4.dp))
+                            .width(4.dp)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(white),
+                    )
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeroStat("Udgangspunkt", yearsText(baseYears), Modifier.weight(1f))
+                    HeroStat(
+                        if (nowYears == null) "Taget tilbage – fra i morgen" else "Taget tilbage",
+                        if (nowYears == null) "–" else yearsText(back),
+                        Modifier.weight(1f),
+                        valueColor = green,
+                    )
+                    HeroStat("Mål", yearsText(goalYears), Modifier.weight(1f))
+                }
+
+                // Today against the daily goal
+                Spacer(modifier = Modifier.height(16.dp))
+                val todayMin = m.screenTodaySeconds / 60
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text("I dag ", color = soft, style = MaterialTheme.typography.labelLarge)
+                    Text(shortDuration(todayMin), color = white, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(" af ${shortDuration(p.goalMin)}", color = soft, style = MaterialTheme.typography.labelLarge)
+                }
+                Spacer(modifier = Modifier.height(6.dp))
                 LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = if (progress >= 1f) Color(0xFF4ADE80) else white,
+                    progress = { (todayMin.toFloat() / p.goalMin).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    color = if (todayMin > p.goalMin) Color(0xFFFFB4A8) else white,
                     trackColor = Color.White.copy(alpha = 0.2f),
                     drawStopIndicator = {},
                 )
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    if (nowYears == null) "Målet er ${yearsText(goalYears)} – din fremgang vises fra i morgen"
-                    else if (progress >= 1f) "Du har nået dit mål på ${yearsText(goalYears)} 🎉"
-                    else "${(progress * 100).roundToInt()} % af vejen mod ${yearsText(goalYears)}",
-                    color = soft,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-
-                // Før / Nu / Mål
-                Spacer(modifier = Modifier.height(16.dp))
-                val max = maxOf(p.baselineMin, m.avgNow ?: 0)
-                HeroBar("Før", p.baselineMin, max, Color(0xFFFFB4A8))
-                HeroBar("Nu", m.avgNow, max, white)
-                HeroBar("Mål", p.goalMin, max, Color(0xFF4ADE80))
-                HeroBar("I dag", m.screenTodaySeconds / 60, max, Color.White.copy(alpha = 0.55f))
-
-                // Baseline + days per year
-                Spacer(modifier = Modifier.height(16.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    HeroStat(
-                        "bag mobilskærmen før",
-                        "📱 ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))}",
-                        Modifier.weight(1f),
-                    )
-                    HeroStat(
-                        "frigjort om året",
-                        if (daysPerYear != null && daysPerYear > 0) "🌿 $daysPerYear dage" else "🌿 –",
-                        Modifier.weight(1f),
+                if (daysPerYear != null && daysPerYear > 0) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Text(
+                        "🌿 $daysPerYear dage frigjort om året med dit nuværende tempo",
+                        color = soft,
+                        style = MaterialTheme.typography.bodyMedium,
                     )
                 }
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(4.dp))
             } else {
                 Text("Skærmtid i dag", color = soft, style = MaterialTheme.typography.labelLarge)
                 Text(shortDuration(m.screenTodaySeconds / 60), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
@@ -434,14 +470,14 @@ private fun StatusPill(on: Boolean) {
 }
 
 @Composable
-private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier) {
+private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier, valueColor: Color = Color.White) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(18.dp))
             .background(Color.White.copy(alpha = 0.14f))
             .padding(12.dp),
     ) {
-        Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(value, color = valueColor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
         Text(label, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
     }
 }
