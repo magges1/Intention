@@ -77,3 +77,42 @@ internal fun appLabel(ctx: Context, pkg: String): String = synchronized(labelCac
         }
     }
 }
+
+/**
+ * Clear explanations shown before Intention sends the user to grant a sensitive permission
+ * (required by Google Play for accessibility and usage access).
+ */
+internal object Disclosure {
+    private fun show(activity: android.app.Activity, title: String, message: String, onAccept: () -> Unit) {
+        android.app.AlertDialog.Builder(activity)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton("Accepter og fortsæt") { _, _ -> onAccept() }
+            .setNegativeButton("Ikke nu", null)
+            .show()
+    }
+
+    fun accessibility(activity: android.app.Activity, onAccept: () -> Unit) = show(
+        activity,
+        "Intention bruger tilgængelighed",
+        "For at kunne stoppe de apps, du selv har valgt, bruger Intention Androids tilgængelighedstjeneste til at se, " +
+            "hvilken app der er åben – og i browsere kun adressen på siden (fx instagram.com).\n\n" +
+            "Det bruges udelukkende til at vise Intention-skærmen, når du åbner en app eller side, du har begrænset. " +
+            "Intention læser ikke andet indhold på skærmen, og intet sendes fra din telefon.\n\n" +
+            "Du kan slå det fra igen under Indstillinger → Tilgængelighed.",
+        onAccept,
+    )
+
+    fun usage(activity: android.app.Activity, onAccept: () -> Unit) = show(
+        activity,
+        "Intention bruger din brugsstatistik",
+        "Intention læser telefonens brugsstatistik – hvilke apps der har været åbne og hvor længe – " +
+            "for at vise din skærmtid, dit gennemsnit og hvad tiden går til.\n\n" +
+            "Data bliver på din telefon og sendes ingen steder hen. " +
+            "Du kan fjerne adgangen igen under Indstillinger → Brugsadgang.",
+        onAccept,
+    )
+}
+
+/** True for the Google Play build: Play handles updates. */
+internal val isPlayBuild: Boolean get() = BuildConfig.STORE == "play"

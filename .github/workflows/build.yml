@@ -22,20 +22,38 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "8.7"
+          gradle-version: "8.11.1"
 
-      - name: Build debug APK
-        run: gradle assembleDebug --no-daemon -PversionCode=${{ github.run_number }} -Pchannel=${{ github.ref_name == 'main' && 'prod' || 'dev' }}
-
-      - name: Rename APK
+      # Optional: a private upload key for Google Play, stored as repo secrets
+      # UPLOAD_KEYSTORE_B64 (base64 of the .keystore) and UPLOAD_KEY_PASSWORD.
+      - name: Upload key
+        env:
+          KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
+          PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Intention.apk
+          if [ -n "$KS" ] && [ -n "$PW" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.keystore"
+            echo "UPLOAD_ARGS=-PuploadStore=$RUNNER_TEMP/upload.keystore -PuploadPassword=$PW" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build APK (GitHub) and AAB (Google Play)
+        run: |
+          gradle assembleGithubDebug bundlePlayRelease --no-daemon \
+            -PversionCode=${{ github.run_number }} \
+            -Pchannel=${{ github.ref_name == 'main' && 'prod' || 'dev' }} $UPLOAD_ARGS
+
+      - name: Rename files
+        run: |
+          cp app/build/outputs/apk/github/debug/app-github-debug.apk Intention.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab Intention-play.aab
           echo "${{ github.run_number }}" > version.txt
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Intention-apk
-          path: Intention.apk
+          name: Intention
+          path: |
+            Intention.apk
+            Intention-play.aab
 
       # main -> release "latest" (prod), dev -> pre-release "dev" (test)
       - name: Publish release
@@ -49,7 +67,7 @@ jobs:
             TAG=dev; TITLE="Intention DEV (test)"; EXTRA="--prerelease"
           fi
           gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" Intention.apk version.txt $EXTRA \
+          gh release create "$TAG" Intention.apk Intention-play.aab version.txt $EXTRA \
             --target "$GITHUB_SHA" \
             --title "$TITLE" \
             --notes "Bygget fra ${GITHUB_SHA::7}. Download Intention.apk på telefonen og installer."

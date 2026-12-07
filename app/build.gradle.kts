@@ -10,14 +10,18 @@ val buildNumber = (project.findProperty("versionCode") as String?)?.toIntOrNull(
 // "prod" for builds from main, "dev" for everything else (set by GitHub Actions).
 val channel = (project.findProperty("channel") as String?) ?: "dev"
 
+// Optional private upload key for Google Play (passed by GitHub Actions from repo secrets).
+val uploadStore = project.findProperty("uploadStore") as String?
+val uploadPassword = project.findProperty("uploadPassword") as String?
+
 android {
     namespace = "dk.intention.app"
-    compileSdk = 34
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "dk.intention.app"
         minSdk = 28
-        targetSdk = 34
+        targetSdk = 36
         versionCode = buildNumber
         versionName = if (channel == "prod") "1.$buildNumber" else "1.$buildNumber-dev"
         buildConfigField("String", "CHANNEL", "\"$channel\"")
@@ -31,6 +35,28 @@ android {
             keyAlias = "intention"
             keyPassword = "intention"
         }
+        if (uploadStore != null && uploadPassword != null) {
+            create("upload") {
+                storeFile = file(uploadStore)
+                storePassword = uploadPassword
+                keyAlias = "upload"
+                keyPassword = uploadPassword
+            }
+        }
+    }
+
+    // github = the APK people download from GitHub (updates itself);
+    // play   = the Google Play version (Play handles updates, stricter permissions).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"github\"")
+        }
+        create("play") {
+            dimension = "store"
+            buildConfigField("String", "STORE", "\"play\"")
+        }
     }
 
     buildTypes {
@@ -39,7 +65,7 @@ android {
         }
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("fixed")
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("fixed")
         }
     }
 

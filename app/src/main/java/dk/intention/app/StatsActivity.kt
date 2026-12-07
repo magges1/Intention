@@ -134,7 +134,7 @@ class StatsActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    TextButton(onClick = ::checkForUpdate) { Text("Søg efter opdatering") }
+                                    if (!isPlayBuild) TextButton(onClick = ::checkForUpdate) { Text("Søg efter opdatering") }
                                 }
                             }
                         }
@@ -324,7 +324,7 @@ class StatsActivity : ComponentActivity() {
                     color = muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
-                TextButton(onClick = { UsageHistory.openSettings(this@StatsActivity) }, contentPadding = PaddingValues(0.dp)) {
+                TextButton(onClick = { Disclosure.usage(this@StatsActivity) { UsageHistory.openSettings(this@StatsActivity) } }, contentPadding = PaddingValues(0.dp)) {
                     Text("Giv adgang")
                 }
                 return@NiceCard

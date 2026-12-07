@@ -72,8 +72,10 @@ class OnboardingActivity : ComponentActivity() {
             fetch()
         } else {
             waitingForAccess = true
-            android.widget.Toast.makeText(this, "Find Intention og slå \"Tillad brugsadgang\" til", android.widget.Toast.LENGTH_LONG).show()
-            UsageHistory.openSettings(this)
+            Disclosure.usage(this) {
+                android.widget.Toast.makeText(this, "Find Intention og slå \"Tillad brugsadgang\" til", android.widget.Toast.LENGTH_LONG).show()
+                UsageHistory.openSettings(this)
+            }
         }
     }
 

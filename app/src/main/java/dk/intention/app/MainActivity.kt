@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         currentVersion = Updater.currentVersion(this)
         val meta = getSharedPreferences("meta", MODE_PRIVATE)
-        justUpdated = meta.getInt("lastVersion", 0) < currentVersion
+        justUpdated = !isPlayBuild && meta.getInt("lastVersion", 0) < currentVersion
         meta.edit().putInt("lastVersion", currentVersion).apply()
         refresh()
         if (Profile.load(this) == null) startActivity(Intent(this, OnboardingActivity::class.java))
@@ -168,6 +168,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkForUpdate(manual: Boolean) {
+        if (isPlayBuild) return // Google Play updates the app
         lifecycleScope.launch {
             val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
             when {
@@ -195,7 +196,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openAccessibilitySettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        Disclosure.accessibility(this) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
     }
 
     private fun openAppInfo() {
@@ -204,6 +205,15 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("BatteryLife")
     private fun requestBatteryExemption() {
+        if (isPlayBuild) {
+            // Play build: open the battery settings list instead of asking directly.
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (e: Exception) {
+                openAppInfo()
+            }
+            return
+        }
         try {
             startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
         } catch (e: Exception) {
