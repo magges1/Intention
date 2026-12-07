@@ -50,6 +50,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
+import androidx.compose.foundation.layout.fillMaxHeight
 
 /** Everything the home screen shows and can do. */
 internal class DashboardModel(
@@ -110,12 +112,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // ---- dashboard on top (tap for the week view)
-        item { Hero(m, onClick = a.onOpenStats) }
-
-        // ---- the most important: what you're getting back
-        m.profile?.let { p ->
-            item { Box(Modifier.padding(horizontal = 16.dp)) { LifeCard(p, m.avgNow, a.onEditProfile) } }
-        }
+        item { Hero(m, onClick = a.onOpenStats, onEdit = a.onEditProfile) }
 
         val side = Modifier.padding(horizontal = 16.dp)
 
@@ -256,13 +253,14 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
 // ------------------------------------------------------------------ hero dashboard
 
 @Composable
-private fun Hero(m: DashboardModel, onClick: () -> Unit) {
+private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
     val bestStreak = m.state.apps.maxOfOrNull { it.streak() } ?: 0
     val date = java.time.LocalDate.now()
         .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. MMMM", java.util.Locale("da")))
         .replaceFirstChar { it.uppercase() }
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.75f)
+    val p = m.profile
 
     Box(
         modifier = Modifier
@@ -298,39 +296,125 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(22.dp))
 
-            val p = m.profile
-            val minutes = m.screenTodaySeconds / 60
-            Text("Skærmtid i dag", color = soft, style = MaterialTheme.typography.labelLarge)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(shortDuration(minutes), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                if (p != null) {
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Text(
-                        "af ${shortDuration(p.goalMin)}",
-                        color = soft,
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    )
-                }
-            }
             if (p != null) {
-                val over = minutes > p.goalMin
-                Spacer(modifier = Modifier.height(8.dp))
+                // ---- Dit liv: the years you're getting back
+                val goalYears = Profile.yearsBack(p, p.goalMin.toDouble())
+                val nowYears = m.avgNow?.let { Profile.yearsBack(p, it.toDouble()) }
+                val progress = nowYears?.let { (it / goalYears).toFloat().coerceIn(0f, 1f) } ?: 0f
+                val daysPerYear = m.avgNow?.let { ((p.baselineMin - it) * 365.0 / (60 * 24)).roundToInt() }
+
+                Text("DIT LIV", color = soft, style = MaterialTheme.typography.labelLarge)
+                when {
+                    nowYears == null -> {
+                        Text(yearsText(goalYears), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                        Text("kan du få tilbage, hvis du rammer dit mål", color = soft, style = MaterialTheme.typography.titleMedium)
+                    }
+                    nowYears > 0.05 -> {
+                        Text("+${yearsText(nowYears)}", color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                        Text("af dit liv tilbage med dit nuværende tempo", color = soft, style = MaterialTheme.typography.titleMedium)
+                    }
+                    else -> {
+                        Text("±0 år", color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                        Text("du ligger på din gamle vane – i morgen er en ny chance", color = soft, style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
                 LinearProgressIndicator(
-                    progress = { (minutes.toFloat() / p.goalMin).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                    color = if (over) Color(0xFFFFB4A8) else white,
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                    color = if (progress >= 1f) Color(0xFF4ADE80) else white,
                     trackColor = Color.White.copy(alpha = 0.2f),
                     drawStopIndicator = {},
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    if (nowYears == null) "Målet er ${yearsText(goalYears)} – din fremgang vises fra i morgen"
+                    else if (progress >= 1f) "Du har nået dit mål på ${yearsText(goalYears)} 🎉"
+                    else "${(progress * 100).roundToInt()} % af vejen mod ${yearsText(goalYears)}",
+                    color = soft,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+
+                // Før / Nu / Mål
+                Spacer(modifier = Modifier.height(16.dp))
+                val max = maxOf(p.baselineMin, m.avgNow ?: 0)
+                HeroBar("Før", p.baselineMin, max, Color(0xFFFFB4A8))
+                HeroBar("Nu", m.avgNow, max, white)
+                HeroBar("Mål", p.goalMin, max, Color(0xFF4ADE80))
+                HeroBar("I dag", m.screenTodaySeconds / 60, max, Color.White.copy(alpha = 0.55f))
+
+                // Baseline + days per year
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    HeroStat(
+                        "bag mobilskærmen før",
+                        "📱 ${yearsText(Profile.yearsOnScreen(p.age, p.baselineMin.toDouble()))}",
+                        Modifier.weight(1f),
+                    )
+                    HeroStat(
+                        "frigjort om året",
+                        if (daysPerYear != null && daysPerYear > 0) "🌿 $daysPerYear dage" else "🌿 –",
+                        Modifier.weight(1f),
+                    )
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+            } else {
+                Text("Skærmtid i dag", color = soft, style = MaterialTheme.typography.labelLarge)
+                Text(shortDuration(m.screenTodaySeconds / 60), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(16.dp))
             }
-            Spacer(modifier = Modifier.height(18.dp))
+
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeroStat("Stoppet", "${m.today.stopped}", Modifier.weight(1f))
-                HeroStat("Åbnet", "${m.today.opens}", Modifier.weight(1f))
+                HeroStat("Stoppet i dag", "${m.today.stopped}", Modifier.weight(1f))
+                HeroStat("Åbnet i dag", "${m.today.opens}", Modifier.weight(1f))
                 HeroStat("Bedste streak", "🔥 $bestStreak", Modifier.weight(1f))
             }
+            if (p != null) {
+                Text(
+                    "Ret dine svar",
+                    color = soft,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier
+                        .padding(top = 12.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onEdit)
+                        .padding(vertical = 4.dp),
+                )
+            }
         }
+    }
+}
+
+@Composable
+private fun HeroBar(label: String, minutes: Int?, max: Int, color: Color) {
+    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(48.dp))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .height(10.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color.White.copy(alpha = 0.15f)),
+        ) {
+            if (minutes != null && max > 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth((minutes.toFloat() / max).coerceIn(0.02f, 1f))
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(color),
+                )
+            }
+        }
+        Text(
+            minutes?.let { shortDuration(it) } ?: "måles…",
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            modifier = Modifier.width(72.dp),
+        )
     }
 }
 
@@ -363,7 +447,7 @@ private fun HeroStat(label: String, value: String, modifier: Modifier = Modifier
             .padding(12.dp),
     ) {
         Text(value, color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(label, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Text(label, color = Color.White.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall, maxLines = 2)
     }
 }
 
