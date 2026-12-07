@@ -189,5 +189,3 @@ private fun HabitBar(label: String, minutes: Int?, max: Int, color: Color) {
         )
     }
 }
-
-@Composable

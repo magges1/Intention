@@ -460,6 +460,8 @@ class StatsActivity : ComponentActivity() {
             }
         }
     }
+
+    @Composable
     private fun Number(value: String, label: String, modifier: Modifier = Modifier, highlight: Boolean = false) {
         Column(modifier = modifier) {
             Text(
