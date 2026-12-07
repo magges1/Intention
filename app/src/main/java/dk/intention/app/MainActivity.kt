@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private var profile by mutableStateOf<Profile.Data?>(null)
     private var screenToday by mutableStateOf(0)
     private var lifeLine by mutableStateOf<String?>(null)
+    private var avgNow by mutableStateOf<Int?>(null)
     private var weekSeconds by mutableStateOf(List(7) { 0 })
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,6 +96,7 @@ class MainActivity : ComponentActivity() {
                             profile = profile,
                             screenTodaySeconds = screenToday,
                             lifeLine = lifeLine,
+                            avgNow = avgNow,
                             newVersion = newVersion,
                             justUpdated = justUpdated,
                         ),
@@ -112,6 +114,7 @@ class MainActivity : ComponentActivity() {
                             onOpenPlayProtect = { openPlayProtect(this) },
                             onDismissUpdated = { justUpdated = false },
                             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
+                            onEditProfile = { startActivity(Intent(this, OnboardingActivity::class.java)) },
                             onTick = ::refreshData,
                         ),
                     )
@@ -145,6 +148,8 @@ class MainActivity : ComponentActivity() {
         blockerOn = isBlockerEnabled()
         batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
         refreshData()
+        // Average over whole days since the start (reads the phone's history, so only on resume)
+        avgNow = Profile.load(this)?.let { Profile.averageMinutes(this, it) }?.toInt()
         IntentionWidget.update(this)
     }
 

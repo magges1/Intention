@@ -60,6 +60,7 @@ internal class DashboardModel(
     val profile: Profile.Data?,
     val screenTodaySeconds: Int,
     val lifeLine: String?,
+    val avgNow: Int?,
     val newVersion: Int?,
     val justUpdated: Boolean,
 )
@@ -78,6 +79,7 @@ internal class DashboardActions(
     val onOpenPlayProtect: () -> Unit,
     val onDismissUpdated: () -> Unit,
     val onOpenStats: () -> Unit,
+    val onEditProfile: () -> Unit,
     val onTick: () -> Unit,
 )
 
@@ -109,6 +111,11 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
     ) {
         // ---- dashboard on top (tap for the week view)
         item { Hero(m, onClick = a.onOpenStats) }
+
+        // ---- the most important: what you're getting back
+        m.profile?.let { p ->
+            item { Box(Modifier.padding(horizontal = 16.dp)) { LifeCard(p, m.avgNow, a.onEditProfile) } }
+        }
 
         val side = Modifier.padding(horizontal = 16.dp)
 
@@ -316,10 +323,6 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit) {
                     trackColor = Color.White.copy(alpha = 0.2f),
                     drawStopIndicator = {},
                 )
-            }
-            m.lifeLine?.let {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(it, color = white, style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(modifier = Modifier.height(18.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
