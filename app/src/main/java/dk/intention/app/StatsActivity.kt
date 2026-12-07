@@ -509,32 +509,17 @@ class StatsActivity : ComponentActivity() {
                 Number("${total.opens}", "åbnet", Modifier.weight(1f))
                 Number(durationText(total.seconds), "brugt", Modifier.weight(1f))
             }
-            Spacer(modifier = Modifier.height(14.dp))
-            // Per day: opened (light) stacked on stopped (strong)
-            Row(
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                perDay.forEach { d ->
-                    Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        val unit = 40f / maxCount
-                        if (d.opens > 0) {
-                            Box(
-                                modifier = Modifier.width(14.dp).height((unit * d.opens).dp)
-                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(primary.copy(alpha = 0.35f)),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier.width(14.dp).height((unit * d.stopped).dp.coerceAtLeast(3.dp))
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(if (d.stopped == 0) track else primary),
-                        )
-                    }
-                }
+            // One line instead of bars: the day you were most tempted
+            val peak = days.zip(perDay).maxByOrNull { it.second.stopped }
+            if (peak != null && peak.second.stopped > 0) {
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    "Mest fristet ${longDay(peak.first).replaceFirstChar { it.lowercase() }} – " +
+                        "${peak.second.stopped} ${if (peak.second.stopped == 1) "gang" else "gange"} stoppet",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Spacer(modifier = Modifier.height(6.dp))
-            DayLabels(days)
         }
     }
 
