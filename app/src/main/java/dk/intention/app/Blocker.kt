@@ -62,8 +62,21 @@ object Blocker {
     private fun nextBlockStart(state: AppState, now: Long): Long? =
         state.blocks.minOfOrNull { nextOccurrence(now, it.startMin) }
 
-    private fun recentOpens(state: AppState, app: TrackedApp, now: Long): List<Long> =
-        state.opens[app.pkg].orEmpty().filter { it > now - app.windowHours * HOUR }
+    /**
+     * Start of the current period. "Per døgn" follows the calendar day (resets at midnight);
+     * shorter periods are rolling (e.g. the last 4 hours).
+     */
+    private fun windowStart(app: TrackedApp, now: Long): Long =
+        if (app.windowHours >= 24) nextOccurrence(now, 0) - 24 * HOUR else now - app.windowHours * HOUR
+
+    /** When the oldest open in the period stops counting. */
+    private fun windowEnd(app: TrackedApp, now: Long, oldest: Long): Long =
+        if (app.windowHours >= 24) nextOccurrence(now, 0) else oldest + app.windowHours * HOUR
+
+    private fun recentOpens(state: AppState, app: TrackedApp, now: Long): List<Long> {
+        val start = windowStart(app, now)
+        return state.opens[app.pkg].orEmpty().filter { it >= start }
+    }
 
     // ---------- rules ----------
 
@@ -74,7 +87,7 @@ object Blocker {
         return if (recent.size < app.opensAllowed) {
             Status.Available(app.opensAllowed - recent.size, app.opensAllowed)
         } else {
-            Status.Exhausted((recent.minOrNull() ?: now) + app.windowHours * HOUR)
+            Status.Exhausted(windowEnd(app, now, recent.minOrNull() ?: now))
         }
     }
 
@@ -93,7 +106,7 @@ object Blocker {
 
         val end = minOf(now + app.sessionMinutes * MIN, nextBlockStart(state, now) ?: Long.MAX_VALUE)
         Store.update(ctx) { s ->
-            val history = s.opens[pkg].orEmpty().filter { it > now - app.windowHours * HOUR } + now
+            val history = s.opens[pkg].orEmpty().filter { it >= windowStart(app, now) } + now
             s.copy(opens = s.opens + (pkg to history), sessions = s.sessions + (pkg to end))
         }
         Stats.add(ctx, pkg, opens = 1)

@@ -16,7 +16,7 @@ internal fun timeAndDate(t: Long): String =
     SimpleDateFormat("HH:mm · EEE d. MMM", Locale("da")).format(Date(t))
 
 internal fun periodText(hours: Int): String = when (hours) {
-    24 -> "pr. døgn"
+    24 -> "pr. dag"
     1 -> "pr. time"
     else -> "pr. $hours timer"
 }
