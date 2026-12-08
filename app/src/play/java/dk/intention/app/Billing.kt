@@ -14,7 +14,6 @@ import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
 import com.android.billingclient.api.acknowledgePurchase
-import com.android.billingclient.api.queryProductDetails
 import com.android.billingclient.api.queryPurchasesAsync
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -117,7 +116,13 @@ object Billing {
                 )
             )
             .build()
-        val d = c.queryProductDetails(params).productDetailsList?.firstOrNull() ?: return emptyList()
+        // Billing 8: the callback returns a QueryProductDetailsResult (unfetched products are reported separately).
+        val list = suspendCancellableCoroutine<List<ProductDetails>> { cont ->
+            c.queryProductDetailsAsync(params) { r, result ->
+                if (cont.isActive) cont.resume(if (r.responseCode == OK) result.productDetailsList else emptyList())
+            }
+        }
+        val d = list.firstOrNull() ?: return emptyList()
         details = d
         return d.subscriptionOfferDetails.orEmpty().groupBy { it.basePlanId }.map { (base, offers) ->
             val trial = trialOffer(offers)

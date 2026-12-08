@@ -96,7 +96,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.5")
-    "playImplementation"("com.android.billingclient:billing-ktx:7.1.1")
+    "playImplementation"("com.android.billingclient:billing-ktx:8.3.0")
     // Billing pulls in an old Fragment; activity-result APIs need 1.3+
     implementation("androidx.fragment:fragment-ktx:1.8.5")
 }
