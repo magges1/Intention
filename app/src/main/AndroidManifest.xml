@@ -44,6 +44,10 @@
             android:taskAffinity="" />
 
         <activity
+            android:name=".PaywallActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".OnboardingActivity"
             android:exported="false" />
 

@@ -14,6 +14,9 @@ val channel = (project.findProperty("channel") as String?) ?: "dev"
 val uploadStore = project.findProperty("uploadStore") as String?
 val uploadPassword = project.findProperty("uploadPassword") as String?
 
+// Paywall (7-day trial, then subscription) in the Play build. Off until we go to production.
+val paywall = (project.findProperty("paywall") as String?) == "true"
+
 android {
     namespace = "dk.intention.app"
     compileSdk = 36
@@ -52,10 +55,12 @@ android {
         create("github") {
             dimension = "store"
             buildConfigField("String", "STORE", "\"github\"")
+            buildConfigField("boolean", "PAYWALL", "false")
         }
         create("play") {
             dimension = "store"
             buildConfigField("String", "STORE", "\"play\"")
+            buildConfigField("boolean", "PAYWALL", "$paywall")
         }
     }
 
@@ -91,4 +96,5 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.5")
+    "playImplementation"("com.android.billingclient:billing-ktx:7.1.1")
 }

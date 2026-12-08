@@ -65,6 +65,7 @@ internal class DashboardModel(
     val screenTodaySeconds: Int,
     val lifeLine: String?,
     val avgNow: Int?,
+    val premium: Boolean,
     val newVersion: Int?,
     val justUpdated: Boolean,
 )
@@ -84,6 +85,7 @@ internal class DashboardActions(
     val onDismissUpdated: () -> Unit,
     val onOpenStats: () -> Unit,
     val onEditProfile: () -> Unit,
+    val onOpenPaywall: () -> Unit,
     val onTick: () -> Unit,
 )
 
@@ -119,6 +121,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         val side = Modifier.padding(horizontal = 16.dp)
 
         // ---- only when something needs attention
+        if (!m.premium && m.profile != null) item { Box(side) { Notice { PaywallNotice(a.onOpenPaywall) } } }
         if (!m.blockerOn) item { Box(side) { Notice { BlockerNotice(a.onEnableBlocker, a.onOpenAppInfo) } } }
         if (!m.batteryOk) item { Box(side) { Notice { BatteryNotice(a.onFixBattery) } } }
         m.newVersion?.let { v -> item { Box(side) { Notice { UpdateNotice(v, a.onOpenPlayProtect, a.onDownloadUpdate) } } } }
@@ -664,6 +667,17 @@ private fun BlockerNotice(onEnable: () -> Unit, onAppInfo: () -> Unit) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     TextButton(onClick = onAppInfo, contentPadding = PaddingValues(0.dp)) { Text("Åbn Appinfo") }
+}
+
+@Composable
+private fun PaywallNotice(onOpen: () -> Unit) {
+    Text("Intention er sat på pause", fontWeight = FontWeight.Bold)
+    Text(
+        "Start din gratis prøveperiode for at blokere apps igen.",
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(10.dp))
+    Button(onClick = onOpen) { Text("Start 7 dage gratis") }
 }
 
 @Composable

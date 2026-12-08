@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private var screenToday by mutableStateOf(0)
     private var lifeLine by mutableStateOf<String?>(null)
     private var avgNow by mutableStateOf<Int?>(null)
+    private var premium by mutableStateOf(true)
     private var weekSeconds by mutableStateOf(List(7) { 0 })
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +98,7 @@ class MainActivity : ComponentActivity() {
                             screenTodaySeconds = screenToday,
                             lifeLine = lifeLine,
                             avgNow = avgNow,
+                            premium = premium,
                             newVersion = newVersion,
                             justUpdated = justUpdated,
                         ),
@@ -115,6 +117,7 @@ class MainActivity : ComponentActivity() {
                             onDismissUpdated = { justUpdated = false },
                             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
                             onEditProfile = { startActivity(Intent(this, OnboardingActivity::class.java)) },
+                            onOpenPaywall = { startActivity(Intent(this, PaywallActivity::class.java)) },
                             onTick = ::refreshData,
                         ),
                     )
@@ -140,6 +143,13 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         Recap.schedule(this)
         askForNotificationsOnce()
+        premium = Premium.isActive(this)
+        if (Premium.required) {
+            lifecycleScope.launch {
+                Billing.refresh(this@MainActivity)
+                premium = Premium.isActive(this@MainActivity)
+            }
+        }
         refresh()
         checkForUpdate(manual = false)
     }

@@ -96,6 +96,9 @@ class OnboardingActivity : ComponentActivity() {
                             onFetch = ::requestFetch,
                             onDone = { age, baseline, goal ->
                                 Profile.save(this@OnboardingActivity, Profile.Data(age, baseline, goal, existing?.startDay ?: today()))
+                                if (Premium.required && !Premium.isActive(this@OnboardingActivity)) {
+                                    startActivity(android.content.Intent(this@OnboardingActivity, PaywallActivity::class.java))
+                                }
                                 finish()
                             },
                         )

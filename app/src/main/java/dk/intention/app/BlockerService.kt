@@ -179,6 +179,7 @@ class BlockerService : AccessibilityService() {
 
     private fun check(pkg: String?) {
         if (pkg == null || pkg == packageName) return
+        if (!Premium.isActive(this)) return
         val state = Store.load(this)
         val app = state.apps.firstOrNull { it.pkg == pkg } ?: return
         val now = System.currentTimeMillis()
