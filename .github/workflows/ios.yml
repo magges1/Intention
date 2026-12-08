@@ -1,0 +1,26 @@
+name: Build iOS
+
+# Checks that the iPhone app compiles (simulator, unsigned).
+# TestFlight upload is added once the Apple developer account and Family Controls are approved.
+on:
+  push:
+    branches: [ios]
+    paths: ["ios/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Build
+        run: |
+          cd ios
+          xcodebuild build \
+            -project Intent.xcodeproj -scheme Intent \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO | xcpretty || exit ${PIPESTATUS[0]}
