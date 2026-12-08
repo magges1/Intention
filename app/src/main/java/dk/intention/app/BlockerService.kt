@@ -169,7 +169,7 @@ class BlockerService : AccessibilityService() {
         val left = status.until - now
         if (left in 1..60_000 && warned[p] != status.until) {
             warned[p] = status.until
-            Toast.makeText(this, "${app.label} lukker om 1 minut", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, t(R.string.closes_in_minute, app.label), Toast.LENGTH_LONG).show()
         }
     }
 

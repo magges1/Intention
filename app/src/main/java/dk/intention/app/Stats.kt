@@ -57,6 +57,6 @@ internal fun durationText(seconds: Int): String {
     return when {
         seconds in 1..59 -> "<1 min"
         min < 60 -> "$min min"
-        else -> "${min / 60} t ${min % 60} min"
+        else -> "${min / 60} ${t(R.string.unit_h)} ${min % 60} min"
     }
 }

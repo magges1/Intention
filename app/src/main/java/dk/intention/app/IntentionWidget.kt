@@ -39,14 +39,14 @@ class IntentionWidget : AppWidgetProvider() {
 
         private fun body(ctx: Context): String {
             val state = Store.load(ctx)
-            if (state.apps.isEmpty()) return "Ingen apps endnu"
+            if (state.apps.isEmpty()) return t(R.string.widget_no_apps)
             val now = System.currentTimeMillis()
             return state.apps.joinToString("\n") { app ->
                 val status = when (val s = Blocker.status(state, app, now)) {
-                    is Blocker.Status.Active -> "åben til ${hhmm(s.until)}"
-                    is Blocker.Status.Blocked -> "lukket til ${hhmm(s.until)}"
-                    is Blocker.Status.Available -> "${s.left}/${s.total} tilbage"
-                    is Blocker.Status.Exhausted -> "lukket til ${hhmm(s.nextAt)}"
+                    is Blocker.Status.Active -> t(R.string.open_until, hhmm(s.until))
+                    is Blocker.Status.Blocked -> t(R.string.closed_until, hhmm(s.until))
+                    is Blocker.Status.Available -> t(R.string.left_of, s.left, s.total)
+                    is Blocker.Status.Exhausted -> t(R.string.closed_until, hhmm(s.nextAt))
                 }
                 "${app.label}: $status · 🔥${app.streak()}"
             }

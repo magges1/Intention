@@ -62,6 +62,9 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
+
     private var blockerOn by mutableStateOf(false)
     private var batteryOk by mutableStateOf(true)
     private var appState by mutableStateOf(AppState())
@@ -116,7 +119,7 @@ class MainActivity : ComponentActivity() {
                             onOpenPlayProtect = { openPlayProtect(this) },
                             onDismissUpdated = { justUpdated = false },
                             onOpenStats = { startActivity(Intent(this, StatsActivity::class.java)) },
-                            onEditProfile = { startActivity(Intent(this, OnboardingActivity::class.java)) },
+                            onOpenSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
                             onOpenPaywall = { startActivity(Intent(this, PaywallActivity::class.java)) },
                             onTick = ::refreshData,
                         ),
@@ -182,11 +185,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
             when {
-                latest == null -> if (manual) toast("Kunne ikke tjekke for opdatering")
+                latest == null -> if (manual) toast(t(R.string.update_check_failed))
                 latest > currentVersion -> newVersion = latest
                 else -> {
                     newVersion = null
-                    if (manual) toast("Du har den nyeste version")
+                    if (manual) toast(t(R.string.latest_version))
                 }
             }
         }
@@ -194,7 +197,7 @@ class MainActivity : ComponentActivity() {
 
     private fun downloadUpdate() {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Updater.APK_URL)))
-        toast("Åbn filen, når den er hentet, og tryk Installer")
+        toast(t(R.string.open_file_install))
     }
 
     private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
@@ -233,9 +236,9 @@ class MainActivity : ComponentActivity() {
 
     private fun openApp(app: TrackedApp) {
         when (val result = Blocker.open(applicationContext, app.pkg)) {
-            Blocker.OpenResult.Ok -> if (!launchApp(this, app.pkg)) toast("Kan ikke starte ${app.label}")
-            Blocker.OpenResult.Blocked -> toast("${app.label} er blokeret lige nu")
-            Blocker.OpenResult.Exhausted -> toast("Ingen åbninger tilbage")
+            Blocker.OpenResult.Ok -> if (!launchApp(this, app.pkg)) toast(t(R.string.cant_start, app.label))
+            Blocker.OpenResult.Blocked -> toast(t(R.string.x_blocked_now, app.label))
+            Blocker.OpenResult.Exhausted -> toast(t(R.string.no_opens_left))
             is Blocker.OpenResult.Failed -> toast(result.message)
         }
         refreshData()
@@ -252,7 +255,7 @@ class MainActivity : ComponentActivity() {
                 s.copy(apps = s.apps.map { if (it.pkg == app.pkg) updated else it })
             }
         }
-        if (reset) toast("Grænsen er lempet – streaken starter forfra")
+        if (reset) toast(t(R.string.limit_loosened))
     }
 
     private fun removeApp(app: TrackedApp) {
@@ -271,14 +274,14 @@ class MainActivity : ComponentActivity() {
                 appState = Store.update(this) { s ->
                     s.copy(blocks = s.blocks + BlockWindow(h1 * 60 + m1, h2 * 60 + m2))
                 }
-            }, 9, 0, true).apply { setTitle("Slut") }.show()
-        }, 6, 0, true).apply { setTitle("Start") }.show()
+            }, 9, 0, true).apply { setTitle(t(R.string.end)) }.show()
+        }, 6, 0, true).apply { setTitle(t(R.string.start)) }.show()
     }
 
     private fun removeBlock(block: BlockWindow) {
-        val t = today()
-        appState = Store.update(this) { s -> s.copy(blocks = s.blocks - block, apps = s.apps.map { it.broken(t) }) }
-        toast("Perioden er slettet – streaks starter forfra")
+        val day = today()
+        appState = Store.update(this) { s -> s.copy(blocks = s.blocks - block, apps = s.apps.map { it.broken(day) }) }
+        toast(t(R.string.period_deleted))
     }
 
     private fun launchableApps(): List<Pair<String, String>> {
@@ -315,19 +318,19 @@ internal fun PickAppDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Vælg app") },
+        title = { Text(t(R.string.choose_app)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Søg efter app") },
+                    placeholder = { Text(t(R.string.search_app)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 if (filtered.isEmpty()) {
-                    Text("Ingen apps matcher \"$query\"", modifier = Modifier.padding(vertical = 12.dp))
+                    Text(t(R.string.no_apps_match, query), modifier = Modifier.padding(vertical = 12.dp))
                 }
                 LazyColumn(modifier = Modifier.heightIn(max = 380.dp)) {
                     items(items = filtered, key = { it.first }) { entry ->
@@ -352,7 +355,7 @@ internal fun PickAppDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Luk") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(t(R.string.close)) } },
     )
 }
 
@@ -374,26 +377,26 @@ internal fun EditAppDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Stepper(
-                    label = "Antal åbninger",
+                    label = t(R.string.num_opens),
                     value = "$opens",
                     onMinus = { opens = (opens - 1).coerceAtLeast(1) },
                     onPlus = { opens = (opens + 1).coerceAtMost(20) },
                 )
                 Stepper(
-                    label = "Periode",
+                    label = t(R.string.period),
                     value = periodText(hours),
                     onMinus = { hours = step(HOUR_OPTIONS, hours, -1) },
                     onPlus = { hours = step(HOUR_OPTIONS, hours, 1) },
                 )
                 Stepper(
-                    label = "Varighed pr. åbning",
-                    value = "$minutes min",
+                    label = t(R.string.duration_per_open),
+                    value = t(R.string.minutes_n, minutes),
                     onMinus = { minutes = step(MINUTE_OPTIONS, minutes, -1) },
                     onPlus = { minutes = step(MINUTE_OPTIONS, minutes, 1) },
                 )
                 Web.domainsFor(initial.pkg).firstOrNull()?.let { site ->
                     Text(
-                        "Gælder også $site i browseren.",
+                        t(R.string.also_site, site),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -401,7 +404,7 @@ internal fun EditAppDialog(
                 val draft = initial.copy(opensAllowed = opens, windowHours = hours, sessionMinutes = minutes)
                 if (!isNew && draft.isLooserThan(initial) && initial.streak() > 0) {
                     Text(
-                        "Du lemper grænsen – din streak på ${initial.streak()} dage starter forfra.",
+                        t(R.string.loosen_warning, initial.streak()),
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -411,14 +414,14 @@ internal fun EditAppDialog(
         confirmButton = {
             TextButton(onClick = {
                 onSave(initial.copy(opensAllowed = opens, windowHours = hours, sessionMinutes = minutes))
-            }) { Text("Gem") }
+            }) { Text(t(R.string.save)) }
         },
         dismissButton = {
             Row {
                 if (onRemove != null) {
-                    TextButton(onClick = onRemove) { Text("Fjern", color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = onRemove) { Text(t(R.string.remove), color = MaterialTheme.colorScheme.error) }
                 }
-                TextButton(onClick = onDismiss) { Text("Annuller") }
+                TextButton(onClick = onDismiss) { Text(t(R.string.cancel)) }
             }
         },
     )

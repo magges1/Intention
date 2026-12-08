@@ -1,5 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the translation table. -->
 <resources>
-    <string name="app_name">Intention</string>
-    <string name="a11y_description">Intention ser, hvilken app der er åben, og i browsere kun adressen (fx instagram.com), så den kan vise sin skærm, når du åbner en app eller hjemmeside, du har begrænset. Den læser ikke andet indhold og sender intet nogen steder hen.</string>
-    <string name="widget_description">Åbninger tilbage og streak for dine apps</string>
+    <string name="app_name">Intent</string>
+    <string name="a11y_description">Intent only sees which app is open – and in browsers only the address – so it can show its screen when you open an app or site you\'ve limited. It doesn\'t read anything else and sends nothing anywhere.</string>
+    <string name="widget_description">Openings left and streak for your apps</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="close">Close</string>
+    <string name="add">+ Add</string>
+    <string name="start">Start</string>
+    <string name="end">End</string>
+    <string name="next">Next</string>
+    <string name="back">Back</string>
+    <string name="allow">Allow</string>
+    <string name="turn_on">Turn on</string>
+    <string name="download">Download</string>
+    <string name="done_it">Done</string>
+    <string name="not_now">Not now</string>
+    <string name="accept_continue">Accept and continue</string>
+    <string name="no_thanks">No thanks</string>
+    <string name="continue_">Continue</string>
+    <string name="open_app_info">Open App info</string>
+    <string name="play_protect">Play Protect</string>
+    <string name="today">Today</string>
+    <string name="left_of">%1$d of %2$d left</string>
+    <string name="open_until">Open until %1$s</string>
+    <string name="closed_until">Closed until %1$s</string>
+    <string name="per_day">per day</string>
+    <string name="per_hour">per hour</string>
+    <string name="per_hours">per %1$d hours</string>
+    <string name="fmt_time_date">HH:mm · EEE MMM d</string>
+    <string name="fmt_date_long">EEEE, MMMM d</string>
+    <string name="fmt_day_month">MMM d</string>
+    <string name="years_fmt">%1$s years</string>
+    <string name="unit_h">h</string>
+    <string name="unit_m">m</string>
+    <string name="minutes_n">%1$d min</string>
+    <string name="your_apps">Your apps</string>
+    <string name="your_apps_hint">Tap an app to change it</string>
+    <string name="choose_apps_empty">Choose the apps you want to use on purpose.</string>
+    <string name="screen_free">Screen-free time</string>
+    <string name="screen_free_hint">All apps are closed every day during these hours</string>
+    <string name="screen_free_empty">Add e.g. 21:00–07:00 to keep your evenings for yourself.</string>
+    <string name="in_progress">now</string>
+    <string name="remove_app_q">Remove %1$s?</string>
+    <string name="remove_app_body">The app can then be opened freely again, and its streak disappears.</string>
+    <string name="delete_block_q">Delete %1$s?</string>
+    <string name="delete_block_body">This loosens your intentions, so all streaks start over.</string>
+    <string name="your_life_caps">YOUR LIFE</string>
+    <string name="taken_back">taken back</string>
+    <string name="taken_back_tomorrow">taken back · from tomorrow</string>
+    <string name="behind_screen_before">behind the screen before</string>
+    <string name="goal_x">Goal %1$s</string>
+    <string name="per_day_caps">PER DAY</string>
+    <string name="before">Before</string>
+    <string name="now">Now</string>
+    <string name="goal">Goal</string>
+    <string name="days_freed">🌿 %1$d days freed up a year</string>
+    <string name="screen_today">Screen time today</string>
+    <string name="measuring">measuring…</string>
+    <string name="active">Active</string>
+    <string name="off">Off</string>
+    <string name="of_x">of %1$s</string>
+    <string name="blocker_off_title">Blocking is off</string>
+    <string name="blocker_off_body">Turn Intent on under Accessibility.</string>
+    <string name="restricted_hint">Says \"Restricted setting\"? App info → ⋮ → Allow restricted settings.</string>
+    <string name="paused_title">Intent is paused</string>
+    <string name="paused_body">Start your free trial to block apps again.</string>
+    <string name="start_trial">Start 7 days free</string>
+    <string name="battery_body">Allow background activity so your phone doesn\'t stop the blocking.</string>
+    <string name="new_version">New version (1.%1$d)</string>
+    <string name="new_version_body">Pause \"Scan apps with Play Protect\", download and install, then turn it back on.</string>
+    <string name="updated_body">Updated. Remember to turn Play Protect scanning back on.</string>
+    <string name="update_check_failed">Couldn\'t check for updates</string>
+    <string name="latest_version">You have the latest version</string>
+    <string name="open_file_install">Open the file when it\'s downloaded and tap Install</string>
+    <string name="cant_start">Can\'t start %1$s</string>
+    <string name="x_blocked_now">%1$s is blocked right now</string>
+    <string name="no_opens_left">No openings left</string>
+    <string name="limit_loosened">Limit loosened – the streak starts over</string>
+    <string name="period_deleted">Removed – streaks start over</string>
+    <string name="choose_app">Choose app</string>
+    <string name="search_app">Search for an app</string>
+    <string name="no_apps_match">No apps match \"%1$s\"</string>
+    <string name="num_opens">Number of openings</string>
+    <string name="period">Period</string>
+    <string name="duration_per_open">Time per opening</string>
+    <string name="also_site">Also applies to %1$s in the browser.</string>
+    <string name="loosen_warning">You\'re loosening the limit – your %1$d-day streak starts over.</string>
+    <string name="unknown_app">Unknown app</string>
+    <string name="blocked_now">Blocked right now</string>
+    <string name="streak_hold">🔥 %1$s in a row – keep it up!</string>
+    <string name="use_opening">Use an opening?\n%1$s</string>
+    <string name="open_for">Open for %1$d min</string>
+    <string name="none_left_until">No openings left.\nClosed until %1$s.</string>
+    <string name="screen_free_until">Screen-free time.\nClosed until %1$s.</string>
+    <string name="closes_in_minute">%1$s closes in 1 minute</string>
+    <string name="widget_no_apps">No apps yet</string>
+    <string name="disc_a11y_title">Intent uses accessibility</string>
+    <string name="disc_a11y_body">To stop the apps you\'ve chosen, Intent uses Android\'s accessibility service to see which app is open – and in browsers only the page address (e.g. instagram.com).\n\nIt\'s used only to show the Intent screen when you open an app or site you\'ve limited. Intent doesn\'t read anything else on the screen, and nothing leaves your phone.\n\nYou can turn it off again under Settings → Accessibility.</string>
+    <string name="disc_usage_title">Intent uses your usage statistics</string>
+    <string name="disc_usage_body">Intent reads your phone\'s usage statistics – which apps have been open and for how long – to show your screen time, your average and what the time goes to.\n\nThe data stays on your phone and isn\'t sent anywhere. You can remove access again under Settings → Usage access.</string>
+    <string name="life_goal_line">If you reach your goal, you\'ll get %1$s of your life back</string>
+    <string name="life_on_course">At your current pace you\'ll get %1$s of your life back</string>
+    <string name="life_same">You\'re at your old habit – your goal would give you %1$s back</string>
+    <string name="ob_q0_title">How much of your life goes to the screen?</string>
+    <string name="ob_q0_body">Four quick questions. Then we do the math.</string>
+    <string name="ob_age">How old are you?</string>
+    <string name="age_years">%1$d years</string>
+    <string name="ob_time_q">How much time do you spend on your phone a day?</string>
+    <string name="ob_time_fetched">Your average over the last %1$d days, from your phone\'s own statistics. Adjust if you like.</string>
+    <string name="ob_time_hint">Get your real average from your phone – or give an honest estimate.</string>
+    <string name="ob_fetch_btn">📱 Get from phone</string>
+    <string name="ob_no_history">Your phone has no history yet – use the slider</string>
+    <string name="ob_find_usage">Find Intent and turn on \"Permit usage access\"</string>
+    <string name="ob_result_avg">With your average of %1$s a day, over the rest of your life that\'s</string>
+    <string name="ob_result_plain">Over the rest of your life that\'s</string>
+    <string name="ob_result_tail">in front of a screen. That\'s %1$d%% of your waking hours.</string>
+    <string name="ob_goal_q">How low do you want to go?</string>
+    <string name="ob_from">From %1$s a day.</string>
+    <string name="ob_final_pre">If you reach your goal, you get</string>
+    <string name="ob_final_post">of your life back. We\'ll keep track on the home screen.</string>
+    <string name="ob_whatnow">What now?</string>
+    <string name="ob_get_started">Get started</string>
+    <string name="pw_welcome">Welcome! Your 7 free days have started 🎉</string>
+    <string name="pw_not_ready">Purchases aren\'t ready yet – try again shortly</string>
+    <string name="pw_restored">Your subscription has been restored</string>
+    <string name="pw_none">No active subscription found</string>
+    <string name="pw_title">Take your life back</string>
+    <string name="pw_sub">If you reach your goal, you get %1$s of your life back. Intent helps you all the way.</string>
+    <string name="pw_b1">Stop the automatic openings – in the browser too</string>
+    <string name="pw_b2">Screen-free time morning and evening</string>
+    <string name="pw_b3">See how many years you\'re taking back</string>
+    <string name="pw_b4">Evening recap and streaks</string>
+    <string name="pw_yearly">Yearly</string>
+    <string name="pw_per_year">%1$s / year</string>
+    <string name="pw_yearly_note">Best value – half the monthly price</string>
+    <string name="pw_save" formatted="false">Save 50%</string>
+    <string name="pw_monthly">Monthly</string>
+    <string name="pw_per_month">%1$s / month</string>
+    <string name="pw_monthly_note">Flexible – cancel anytime</string>
+    <string name="pw_fine_year">Free for 7 days, then %1$s a year. You can cancel anytime in Google Play – even during the trial, without paying anything.</string>
+    <string name="pw_fine_month">Free for 7 days, then %1$s a month. You can cancel anytime in Google Play – even during the trial, without paying anything.</string>
+    <string name="pw_restore">Restore purchase</string>
+    <string name="apps_caps">APPS</string>
+    <string name="stats_footnote">Screen time is the time your phone is unlocked. App time only counts during an open session. \"Stopped\" is each time Intent caught an opening.</string>
+    <string name="search_update">Check for updates</string>
+    <string name="your_week">Your week</string>
+    <string name="got_back_week">taken back this week</string>
+    <string name="stopped">stopped</string>
+    <string name="opened">opened</string>
+    <string name="used">used</string>
+    <string name="avg_per_day">avg/day</string>
+    <string name="screen_per_day">Screen time per day</string>
+    <string name="goal_lower">goal %1$s</string>
+    <string name="chart_empty">Screen time is measured from today. The bars fill up during the week.</string>
+    <string name="see_apps_title">See which apps the time goes to</string>
+    <string name="needs_usage">Requires usage access.</string>
+    <string name="give_access">Grant access</string>
+    <string name="no_screen_recorded">No screen time recorded.</string>
+    <string name="show_fewer">Show fewer</string>
+    <string name="show_all_n">Show all %1$d apps</string>
+    <string name="chart_hint">Tap a day to see it. Tap an app to stop counting it.</string>
+    <string name="not_counted_caps">NOT COUNTED</string>
+    <string name="count_again">Count again</string>
+    <string name="dont_count_q">Don\'t count %1$s?</string>
+    <string name="dont_count_body">The time in the app is removed from your screen time everywhere – home, week, \"Your life\" and the evening recap. You can undo it here. Tip: update your \"before\" time under Edit your answers so the comparison is fair.</string>
+    <string name="dont_count">Don\'t count</string>
+    <string name="most_tempted">Most tempted %1$s – %2$s</string>
+    <string name="ready_new_version">New version ready – see the home screen</string>
+    <string name="recap_channel">Daily recap</string>
+    <string name="recap_channel_desc">Every evening: how much time you got back</string>
+    <string name="recap_streak"> 🔥 %1$d days in a row.</string>
+    <string name="recap_good_body">Today you got %1$s back – enough for %2$s. You hit your goal.%3$s%4$s</string>
+    <string name="recap_mid_body">You got %1$s back compared with before. You were %2$s from your goal – we\'ll get it tomorrow.%3$s</string>
+    <string name="recap_bad_body">%1$s of screen time today – %2$s over your old habit. Put the phone away and try again tomorrow. You\'ve got this.</string>
+    <string name="recap_week_good">You got %1$s back this week – enough for %2$s. %3$d of %4$d days under your goal, and you stopped yourself %5$d times. Keep it up and you\'ll get %6$s of your life back.</string>
+    <string name="recap_week_bad">%1$s of screen time this week – a bit over your old habit. You hit your goal %2$d of %3$d days. New week tomorrow – let\'s do this! 💪</string>
+    <string name="and_join">%1$s and %2$s</string>
+    <string name="settings">Settings</string>
+    <string name="language">Language</string>
+    <string name="system_default">Phone\'s language</string>
+    <string name="evening_recap">Evening recap</string>
+    <string name="evening_recap_hint">A message at 21:00 with how much time you got back</string>
+    <string name="permissions">Permissions</string>
+    <string name="perm_a11y">Blocking (accessibility)</string>
+    <string name="perm_usage">Screen time (usage access)</string>
+    <string name="perm_notif">Notifications</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="subscription">Subscription</string>
+    <string name="manage_sub">Manage subscription</string>
+    <string name="privacy">Privacy policy</string>
+    <string name="about">About</string>
+    <string name="version_x">Version 1.%1$d</string>
+    <string name="your_answers">Your answers</string>
+    <string name="your_answers_hint">Age, screen time before and your goal</string>
+    <string name="edit_answers">Edit your answers</string>
+    <plurals name="days_n">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="months_n">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="hours_n">
+        <item quantity="one">%d hour</item>
+        <item quantity="other">%d hours</item>
+    </plurals>
+    <plurals name="minutes_long">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
+    </plurals>
+    <plurals name="opens_stopped_week">
+        <item quantity="one">opening stopped this week</item>
+        <item quantity="other">openings stopped this week</item>
+    </plurals>
+    <plurals name="times_stopped">
+        <item quantity="one">stopped %d time</item>
+        <item quantity="other">stopped %d times</item>
+    </plurals>
+    <plurals name="recap_stopped">
+        <item quantity="one"> You stopped yourself %d time.</item>
+        <item quantity="other"> You stopped yourself %d times.</item>
+    </plurals>
+    <string-array name="recap_good_titles">
+        <item>Well done! 🎉</item>
+        <item>Nice! 💪</item>
+        <item>You won the day 🏆</item>
+        <item>Strong work ✨</item>
+    </string-array>
+    <string-array name="recap_mid_titles">
+        <item>On the right track 👣</item>
+        <item>Getting there 📈</item>
+        <item>Good step 👏</item>
+    </string-array>
+    <string-array name="recap_bad_titles">
+        <item>We\'ll get it tomorrow 🌅</item>
+        <item>Tomorrow\'s a new day 🌱</item>
+        <item>No shame in that 🤝</item>
+    </string-array>
+    <string-array name="recap_week_good_titles">
+        <item>The week that was 🏆</item>
+        <item>What a week 🙌</item>
+        <item>Your week 🎯</item>
+    </string-array>
+    <string-array name="recap_week_bad_titles">
+        <item>The week that was 📊</item>
+        <item>New week, new chance 🌱</item>
+    </string-array>
+    <string-array name="act_20">
+        <item>a quiet cup of coffee</item>
+    </string-array>
+    <string-array name="act_45">
+        <item>a walk</item>
+        <item>a chapter of a good book</item>
+        <item>a long call with a friend</item>
+    </string-array>
+    <string-array name="act_90">
+        <item>a run and a shower</item>
+        <item>cooking dinner from scratch</item>
+        <item>a workout</item>
+    </string-array>
+    <string-array name="act_150">
+        <item>a whole movie</item>
+        <item>a long dinner</item>
+        <item>a walk in the woods</item>
+    </string-array>
+    <string-array name="act_300">
+        <item>a whole afternoon with family</item>
+        <item>a good book from start to finish</item>
+    </string-array>
+    <string-array name="act_600">
+        <item>a whole workday</item>
+    </string-array>
+    <string-array name="act_more">
+        <item>a weekend trip</item>
+        <item>learning something new</item>
+    </string-array>
 </resources>

@@ -46,6 +46,9 @@ import kotlinx.coroutines.launch
 /** "Start 7 dage gratis": yearly (highlighted) or monthly subscription via Google Play. */
 class PaywallActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
+
     private var plans by mutableStateOf<List<Plan>>(emptyList())
     private var selected by mutableStateOf("yearly")
 
@@ -54,7 +57,7 @@ class PaywallActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         Billing.onPurchased = {
-            Toast.makeText(this, "Velkommen! Dine 7 gratis dage er i gang 🎉", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, t(R.string.pw_welcome), Toast.LENGTH_LONG).show()
             finish()
         }
         lifecycleScope.launch { plans = Billing.plans(this@PaywallActivity) }
@@ -78,7 +81,7 @@ class PaywallActivity : ComponentActivity() {
 
     private fun start() {
         if (plans.isEmpty() || !Billing.launch(this, selected)) {
-            Toast.makeText(this, "Køb er ikke klar endnu – prøv igen om lidt", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, t(R.string.pw_not_ready), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -86,10 +89,10 @@ class PaywallActivity : ComponentActivity() {
         lifecycleScope.launch {
             val active = Billing.refresh(this@PaywallActivity)
             if (active == true) {
-                Toast.makeText(this@PaywallActivity, "Dit abonnement er gendannet", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@PaywallActivity, t(R.string.pw_restored), Toast.LENGTH_SHORT).show()
                 finish()
             } else {
-                Toast.makeText(this@PaywallActivity, "Intet aktivt abonnement fundet", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@PaywallActivity, t(R.string.pw_none), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -113,36 +116,35 @@ class PaywallActivity : ComponentActivity() {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = { finish() }) { Text("✕", color = soft, style = MaterialTheme.typography.titleLarge) }
             }
-            Text("Tag dit liv tilbage", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(t(R.string.pw_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(8.dp))
             if (profile != null) {
                 Text(
-                    "Rammer du dit mål, får du ${yearsText(Profile.yearsBack(profile, profile.goalMin.toDouble()))} af dit liv tilbage. " +
-                        "Intention hjælper dig hele vejen.",
+                    t(R.string.pw_sub, yearsText(Profile.yearsBack(profile, profile.goalMin.toDouble()))),
                     color = soft,
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))
-            Benefit("Stop de automatiske åbninger – også i browseren")
-            Benefit("Skærmfri tid morgen og aften")
-            Benefit("Se hvor mange år du tager tilbage")
-            Benefit("Aftenens opgørelse og streaks")
+            Benefit(t(R.string.pw_b1))
+            Benefit(t(R.string.pw_b2))
+            Benefit(t(R.string.pw_b3))
+            Benefit(t(R.string.pw_b4))
 
             Spacer(modifier = Modifier.height(24.dp))
             PlanCard(
-                title = "Årligt",
-                price = "$yearly / år",
-                note = "Svarer til ca. 12 kr. om måneden",
-                badge = "Spar 50 %",
+                title = t(R.string.pw_yearly),
+                price = t(R.string.pw_per_year, yearly),
+                note = t(R.string.pw_yearly_note),
+                badge = t(R.string.pw_save),
                 isSelected = selected == "yearly",
                 onClick = { selected = "yearly" },
             )
             Spacer(modifier = Modifier.height(10.dp))
             PlanCard(
-                title = "Månedligt",
-                price = "$monthly / md.",
-                note = "Fleksibelt – opsig når som helst",
+                title = t(R.string.pw_monthly),
+                price = t(R.string.pw_per_month, monthly),
+                note = t(R.string.pw_monthly_note),
                 badge = null,
                 isSelected = selected == "monthly",
                 onClick = { selected = "monthly" },
@@ -154,16 +156,15 @@ class PaywallActivity : ComponentActivity() {
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 colors = onGradientButtonColors(),
             ) {
-                Text("Start 7 dage gratis", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(t(R.string.start_trial), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
             }
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                "Gratis i 7 dage, derefter ${if (selected == "yearly") "$yearly om året" else "$monthly om måneden"}. " +
-                    "Du kan opsige når som helst i Google Play – også i prøveperioden, uden at betale noget.",
+                if (selected == "yearly") t(R.string.pw_fine_year, yearly) else t(R.string.pw_fine_month, monthly),
                 color = soft,
                 style = MaterialTheme.typography.bodySmall,
             )
-            TextButton(onClick = ::restore) { Text("Gendan køb", color = soft) }
+            TextButton(onClick = ::restore) { Text(t(R.string.pw_restore), color = soft) }
         }
     }
 

@@ -95,7 +95,7 @@ object Blocker {
     fun open(ctx: Context, pkg: String): OpenResult {
         val now = System.currentTimeMillis()
         val state = Store.load(ctx)
-        val app = state.apps.firstOrNull { it.pkg == pkg } ?: return OpenResult.Failed("Ukendt app")
+        val app = state.apps.firstOrNull { it.pkg == pkg } ?: return OpenResult.Failed(t(R.string.unknown_app))
 
         when (status(state, app, now)) {
             is Status.Active -> return OpenResult.Ok

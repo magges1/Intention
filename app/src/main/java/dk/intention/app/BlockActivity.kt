@@ -45,6 +45,9 @@ import kotlinx.coroutines.delay
 /** Full-screen "intention" prompt shown over a tracked app. */
 class BlockActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
+
     companion object {
         const val EXTRA_PKG = "pkg"
         const val EXTRA_BROWSER = "browser"
@@ -103,8 +106,8 @@ class BlockActivity : ComponentActivity() {
                 launchApp(this, p)
                 finish()
             }
-            Blocker.OpenResult.Blocked -> Toast.makeText(this, "Blokeret lige nu", Toast.LENGTH_SHORT).show()
-            Blocker.OpenResult.Exhausted -> Toast.makeText(this, "Ingen åbninger tilbage", Toast.LENGTH_SHORT).show()
+            Blocker.OpenResult.Blocked -> Toast.makeText(this, t(R.string.blocked_now), Toast.LENGTH_SHORT).show()
+            Blocker.OpenResult.Exhausted -> Toast.makeText(this, t(R.string.no_opens_left), Toast.LENGTH_SHORT).show()
             is Blocker.OpenResult.Failed -> Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
         }
     }
@@ -139,55 +142,55 @@ class BlockActivity : ComponentActivity() {
             )
             if (app != null && app.streak() > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("🔥 ${app.streak()} ${if (app.streak() == 1) "dag" else "dage"} i træk – hold den!")
+                Text(t(R.string.streak_hold, tp(R.plurals.days_n, app.streak(), app.streak())))
             }
             Spacer(modifier = Modifier.height(24.dp))
 
             if (app == null) {
-                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
+                Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text(t(R.string.close)) }
                 return@Column
             }
 
             when (val status = Blocker.status(state, app, now)) {
                 is Blocker.Status.Available -> {
                     Text(
-                        "Vil du bruge en åbning?\n${status.left} af ${status.total} tilbage ${periodText(app.windowHours)}",
+                        t(R.string.use_opening, t(R.string.left_of, status.left, status.total) + " " + periodText(app.windowHours)),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
                     Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) {
-                        Text("Åbn i ${app.sessionMinutes} min")
+                        Text(t(R.string.open_for, app.sessionMinutes))
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), border = onGradientBorder, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text("Nej tak") }
+                    OutlinedButton(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), border = onGradientBorder, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)) { Text(t(R.string.no_thanks)) }
                 }
                 is Blocker.Status.Exhausted -> {
                     Text(
-                        "Ingen åbninger tilbage.\nLukket til ${timeAndDate(status.nextAt)}.",
+                        t(R.string.none_left_until, timeAndDate(status.nextAt)),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text(t(R.string.close)) }
                 }
                 is Blocker.Status.Blocked -> {
                     Text(
-                        "Skærmfri tid.\nLukket til ${timeAndDate(status.until)}.",
+                        t(R.string.screen_free_until, timeAndDate(status.until)),
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Luk") }
+                    Button(onClick = onClose, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text(t(R.string.close)) }
                 }
                 is Blocker.Status.Active -> {
                     Text(
-                        "Åben til kl. ${hhmm(status.until)}.",
+                        t(R.string.open_until, hhmm(status.until)) + ".",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(modifier = Modifier.height(32.dp))
-                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text("Fortsæt") }
+                    Button(onClick = onOpen, modifier = Modifier.fillMaxWidth().height(52.dp), colors = onGradientButtonColors()) { Text(t(R.string.continue_)) }
                 }
             }
         }

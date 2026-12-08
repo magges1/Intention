@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the translation table. -->
+<resources>
+    <string name="a11y_description">Intent ser kun, hvilken app der er åben – og i browsere kun adressen – så den kan vise sin skærm, når du åbner en app eller side, du har begrænset. Den læser ikke andet og sender intet nogen steder hen.</string>
+    <string name="widget_description">Åbninger tilbage og streak for dine apps</string>
+    <string name="cancel">Annuller</string>
+    <string name="remove">Fjern</string>
+    <string name="delete">Slet</string>
+    <string name="save">Gem</string>
+    <string name="close">Luk</string>
+    <string name="add">+ Tilføj</string>
+    <string name="start">Start</string>
+    <string name="end">Slut</string>
+    <string name="next">Næste</string>
+    <string name="back">Tilbage</string>
+    <string name="allow">Tillad</string>
+    <string name="turn_on">Slå til</string>
+    <string name="download">Hent</string>
+    <string name="done_it">Det er gjort</string>
+    <string name="not_now">Ikke nu</string>
+    <string name="accept_continue">Accepter og fortsæt</string>
+    <string name="no_thanks">Nej tak</string>
+    <string name="continue_">Fortsæt</string>
+    <string name="open_app_info">Åbn Appinfo</string>
+    <string name="play_protect">Play Protect</string>
+    <string name="today">I dag</string>
+    <string name="left_of">%1$d af %2$d tilbage</string>
+    <string name="open_until">Åben til %1$s</string>
+    <string name="closed_until">Lukket til %1$s</string>
+    <string name="per_day">pr. dag</string>
+    <string name="per_hour">pr. time</string>
+    <string name="per_hours">pr. %1$d timer</string>
+    <string name="fmt_time_date">HH:mm · EEE d. MMM</string>
+    <string name="fmt_date_long">EEEE d. MMMM</string>
+    <string name="fmt_day_month">d. MMM</string>
+    <string name="years_fmt">%1$s år</string>
+    <string name="unit_h">t</string>
+    <string name="unit_m">m</string>
+    <string name="minutes_n">%1$d min</string>
+    <string name="your_apps">Dine apps</string>
+    <string name="your_apps_hint">Tryk på en app for at ændre den</string>
+    <string name="choose_apps_empty">Vælg de apps, du vil bruge med vilje.</string>
+    <string name="screen_free">Skærmfri tid</string>
+    <string name="screen_free_hint">Alle apps er lukket hver dag i disse tidsrum</string>
+    <string name="screen_free_empty">Tilføj fx 21:00–07:00, så aftenen er din egen.</string>
+    <string name="in_progress">i gang</string>
+    <string name="remove_app_q">Fjern %1$s?</string>
+    <string name="remove_app_body">Appen kan derefter åbnes frit igen, og dens streak forsvinder.</string>
+    <string name="delete_block_q">Slet %1$s?</string>
+    <string name="delete_block_body">Det lemper dine intentioner, så alle streaks starter forfra.</string>
+    <string name="your_life_caps">DIT LIV</string>
+    <string name="taken_back">taget tilbage</string>
+    <string name="taken_back_tomorrow">taget tilbage · fra i morgen</string>
+    <string name="behind_screen_before">bag skærmen før</string>
+    <string name="goal_x">Mål %1$s</string>
+    <string name="per_day_caps">PR. DAG</string>
+    <string name="before">Før</string>
+    <string name="now">Nu</string>
+    <string name="goal">Mål</string>
+    <string name="days_freed">🌿 %1$d dage frigjort om året</string>
+    <string name="screen_today">Skærmtid i dag</string>
+    <string name="measuring">måles…</string>
+    <string name="active">Aktiv</string>
+    <string name="off">Slået fra</string>
+    <string name="of_x">af %1$s</string>
+    <string name="blocker_off_title">Blokeringen er slået fra</string>
+    <string name="blocker_off_body">Slå Intent til under Tilgængelighed.</string>
+    <string name="restricted_hint">Står der \"Begrænset indstilling\"? Appinfo → ⋮ → Tillad begrænsede indstillinger.</string>
+    <string name="paused_title">Intent er sat på pause</string>
+    <string name="paused_body">Start din gratis prøveperiode for at blokere apps igen.</string>
+    <string name="start_trial">Start 7 dage gratis</string>
+    <string name="battery_body">Tillad baggrundsaktivitet, så telefonen ikke lukker blokeringen.</string>
+    <string name="new_version">Ny version (1.%1$d)</string>
+    <string name="new_version_body">Sæt \"Scan apps med Play Protect\" på pause, hent og installer, og slå det til igen.</string>
+    <string name="updated_body">Opdateret. Husk at slå Play Protect-scanning til igen.</string>
+    <string name="update_check_failed">Kunne ikke tjekke for opdatering</string>
+    <string name="latest_version">Du har den nyeste version</string>
+    <string name="open_file_install">Åbn filen, når den er hentet, og tryk Installer</string>
+    <string name="cant_start">Kan ikke starte %1$s</string>
+    <string name="x_blocked_now">%1$s er blokeret lige nu</string>
+    <string name="no_opens_left">Ingen åbninger tilbage</string>
+    <string name="limit_loosened">Grænsen er lempet – streaken starter forfra</string>
+    <string name="period_deleted">Perioden er slettet – streaks starter forfra</string>
+    <string name="choose_app">Vælg app</string>
+    <string name="search_app">Søg efter app</string>
+    <string name="no_apps_match">Ingen apps matcher \"%1$s\"</string>
+    <string name="num_opens">Antal åbninger</string>
+    <string name="period">Periode</string>
+    <string name="duration_per_open">Varighed pr. åbning</string>
+    <string name="also_site">Gælder også %1$s i browseren.</string>
+    <string name="loosen_warning">Du lemper grænsen – din streak på %1$d dage starter forfra.</string>
+    <string name="unknown_app">Ukendt app</string>
+    <string name="blocked_now">Blokeret lige nu</string>
+    <string name="streak_hold">🔥 %1$s i træk – hold den!</string>
+    <string name="use_opening">Vil du bruge en åbning?\n%1$s</string>
+    <string name="open_for">Åbn i %1$d min</string>
+    <string name="none_left_until">Ingen åbninger tilbage.\nLukket til %1$s.</string>
+    <string name="screen_free_until">Skærmfri tid.\nLukket til %1$s.</string>
+    <string name="closes_in_minute">%1$s lukker om 1 minut</string>
+    <string name="widget_no_apps">Ingen apps endnu</string>
+    <string name="disc_a11y_title">Intent bruger tilgængelighed</string>
+    <string name="disc_a11y_body">For at kunne stoppe de apps, du selv har valgt, bruger Intent Androids tilgængelighedstjeneste til at se, hvilken app der er åben – og i browsere kun adressen på siden (fx instagram.com).\n\nDet bruges udelukkende til at vise Intent-skærmen, når du åbner en app eller side, du har begrænset. Intent læser ikke andet indhold på skærmen, og intet sendes fra din telefon.\n\nDu kan slå det fra igen under Indstillinger → Tilgængelighed.</string>
+    <string name="disc_usage_title">Intent bruger din brugsstatistik</string>
+    <string name="disc_usage_body">Intent læser telefonens brugsstatistik – hvilke apps der har været åbne og hvor længe – for at vise din skærmtid, dit gennemsnit og hvad tiden går til.\n\nData bliver på din telefon og sendes ingen steder hen. Du kan fjerne adgangen igen under Indstillinger → Brugsadgang.</string>
+    <string name="life_goal_line">Rammer du dit mål, får du %1$s af dit liv tilbage</string>
+    <string name="life_on_course">På din nuværende kurs får du %1$s af dit liv tilbage</string>
+    <string name="life_same">Du ligger på niveau med din gamle vane – dit mål giver %1$s tilbage</string>
+    <string name="ob_q0_title">Hvor meget af dit liv går til skærmen?</string>
+    <string name="ob_q0_body">Fire hurtige spørgsmål. Så regner vi det ud.</string>
+    <string name="ob_age">Hvor gammel er du?</string>
+    <string name="age_years">%1$d år</string>
+    <string name="ob_time_q">Hvor meget tid bruger du på telefonen om dagen?</string>
+    <string name="ob_time_fetched">Dit snit de sidste %1$d dage, fra telefonens egen statistik. Juster gerne.</string>
+    <string name="ob_time_hint">Hent dit faktiske snit fra telefonen – eller giv et ærligt skøn.</string>
+    <string name="ob_fetch_btn">📱 Hent fra telefonen</string>
+    <string name="ob_no_history">Telefonen har ingen historik endnu – brug skyderen</string>
+    <string name="ob_find_usage">Find Intent og slå \"Tillad brugsadgang\" til</string>
+    <string name="ob_result_avg">Med dit snit på %1$s om dagen svarer det i resten af dit liv til</string>
+    <string name="ob_result_plain">I resten af dit liv svarer det til</string>
+    <string name="ob_result_tail">foran en skærm. Det er %1$d %% af den tid, du er vågen.</string>
+    <string name="ob_goal_q">Hvor meget vil du ned på?</string>
+    <string name="ob_from">Fra %1$s om dagen.</string>
+    <string name="ob_final_pre">Rammer du dit mål, får du</string>
+    <string name="ob_final_post">af dit liv tilbage. Vi følger med på forsiden.</string>
+    <string name="ob_whatnow">Hvad nu?</string>
+    <string name="ob_get_started">Kom i gang</string>
+    <string name="pw_welcome">Velkommen! Dine 7 gratis dage er i gang 🎉</string>
+    <string name="pw_not_ready">Køb er ikke klar endnu – prøv igen om lidt</string>
+    <string name="pw_restored">Dit abonnement er gendannet</string>
+    <string name="pw_none">Intet aktivt abonnement fundet</string>
+    <string name="pw_title">Tag dit liv tilbage</string>
+    <string name="pw_sub">Rammer du dit mål, får du %1$s af dit liv tilbage. Intent hjælper dig hele vejen.</string>
+    <string name="pw_b1">Stop de automatiske åbninger – også i browseren</string>
+    <string name="pw_b2">Skærmfri tid morgen og aften</string>
+    <string name="pw_b3">Se hvor mange år du tager tilbage</string>
+    <string name="pw_b4">Aftenens opgørelse og streaks</string>
+    <string name="pw_yearly">Årligt</string>
+    <string name="pw_per_year">%1$s / år</string>
+    <string name="pw_yearly_note">Bedste pris – halvt så dyrt som månedligt</string>
+    <string name="pw_save" formatted="false">Spar 50 %</string>
+    <string name="pw_monthly">Månedligt</string>
+    <string name="pw_per_month">%1$s / md.</string>
+    <string name="pw_monthly_note">Fleksibelt – opsig når som helst</string>
+    <string name="pw_fine_year">Gratis i 7 dage, derefter %1$s om året. Du kan opsige når som helst i Google Play – også i prøveperioden, uden at betale noget.</string>
+    <string name="pw_fine_month">Gratis i 7 dage, derefter %1$s om måneden. Du kan opsige når som helst i Google Play – også i prøveperioden, uden at betale noget.</string>
+    <string name="pw_restore">Gendan køb</string>
+    <string name="apps_caps">APPS</string>
+    <string name="stats_footnote">Skærmtid er den tid, telefonen er låst op. App-tid tæller kun i en åben session. Stoppet er hver gang Intent fangede en åbning.</string>
+    <string name="search_update">Søg efter opdatering</string>
+    <string name="your_week">Din uge</string>
+    <string name="got_back_week">fået tilbage i denne uge</string>
+    <string name="stopped">stoppet</string>
+    <string name="opened">åbnet</string>
+    <string name="used">brugt</string>
+    <string name="avg_per_day">snit/dag</string>
+    <string name="screen_per_day">Skærmtid pr. dag</string>
+    <string name="goal_lower">mål %1$s</string>
+    <string name="chart_empty">Skærmtiden måles fra i dag. Søjlerne fyldes op i løbet af ugen.</string>
+    <string name="see_apps_title">Se hvilke apps tiden går til</string>
+    <string name="needs_usage">Kræver adgang til brugsdata.</string>
+    <string name="give_access">Giv adgang</string>
+    <string name="no_screen_recorded">Ingen skærmtid registreret.</string>
+    <string name="show_fewer">Vis færre</string>
+    <string name="show_all_n">Vis alle %1$d apps</string>
+    <string name="chart_hint">Tryk på en dag for at se den. Tryk på en app for ikke at tælle den med.</string>
+    <string name="not_counted_caps">TÆLLES IKKE MED</string>
+    <string name="count_again">Tæl med igen</string>
+    <string name="dont_count_q">Tæl ikke %1$s med?</string>
+    <string name="dont_count_body">Tiden i appen fjernes fra din skærmtid overalt – forside, uge, \"Dit liv\" og aftenbeskeden. Du kan fortryde det her. Tip: Opdater din \"før\"-tid under Ret dine svar, så sammenligningen er fair.</string>
+    <string name="dont_count">Tæl ikke med</string>
+    <string name="most_tempted">Mest fristet %1$s – %2$s</string>
+    <string name="ready_new_version">Ny version klar – se forsiden</string>
+    <string name="recap_channel">Daglig opgørelse</string>
+    <string name="recap_channel_desc">Hver aften: hvor meget tid du fik tilbage</string>
+    <string name="recap_streak"> 🔥 %1$d dage i træk.</string>
+    <string name="recap_good_body">I dag fik du %1$s tilbage – nok til %2$s. Du ramte dit mål.%3$s%4$s</string>
+    <string name="recap_mid_body">Du fik %1$s tilbage i forhold til før. Du var %2$s fra dit mål – det tager vi i morgen.%3$s</string>
+    <string name="recap_bad_body">%1$s skærmtid i dag – %2$s over din gamle vane. Læg telefonen væk, og prøv igen i morgen. Du kan godt.</string>
+    <string name="recap_week_good">Du fik %1$s tilbage i denne uge – nok til %2$s. %3$d af %4$d dage under målet, og du stoppede dig selv %5$d gange. Holder du det, får du %6$s af dit liv tilbage.</string>
+    <string name="recap_week_bad">%1$s skærmtid i denne uge – lidt over din gamle vane. %2$d af %3$d dage ramte du målet. Ny uge i morgen – vi tager den! 💪</string>
+    <string name="and_join">%1$s og %2$s</string>
+    <string name="settings">Indstillinger</string>
+    <string name="language">Sprog</string>
+    <string name="system_default">Telefonens sprog</string>
+    <string name="evening_recap">Aftenbesked</string>
+    <string name="evening_recap_hint">En besked kl. 21:00 med hvor meget tid du fik tilbage</string>
+    <string name="permissions">Tilladelser</string>
+    <string name="perm_a11y">Blokering (tilgængelighed)</string>
+    <string name="perm_usage">Skærmtid (brugsadgang)</string>
+    <string name="perm_notif">Notifikationer</string>
+    <string name="state_on">Til</string>
+    <string name="state_off">Fra</string>
+    <string name="subscription">Abonnement</string>
+    <string name="manage_sub">Administrer abonnement</string>
+    <string name="privacy">Privatlivspolitik</string>
+    <string name="about">Om</string>
+    <string name="version_x">Version 1.%1$d</string>
+    <string name="your_answers">Dine svar</string>
+    <string name="your_answers_hint">Alder, skærmtid før og dit mål</string>
+    <string name="edit_answers">Ret dine svar</string>
+    <plurals name="days_n">
+        <item quantity="one">%d dag</item>
+        <item quantity="other">%d dage</item>
+    </plurals>
+    <plurals name="months_n">
+        <item quantity="one">%d måned</item>
+        <item quantity="other">%d måneder</item>
+    </plurals>
+    <plurals name="hours_n">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d timer</item>
+    </plurals>
+    <plurals name="minutes_long">
+        <item quantity="one">%d minut</item>
+        <item quantity="other">%d minutter</item>
+    </plurals>
+    <plurals name="opens_stopped_week">
+        <item quantity="one">åbning stoppet i denne uge</item>
+        <item quantity="other">åbninger stoppet i denne uge</item>
+    </plurals>
+    <plurals name="times_stopped">
+        <item quantity="one">%d gang stoppet</item>
+        <item quantity="other">%d gange stoppet</item>
+    </plurals>
+    <plurals name="recap_stopped">
+        <item quantity="one"> Du stoppede dig selv %d gang.</item>
+        <item quantity="other"> Du stoppede dig selv %d gange.</item>
+    </plurals>
+    <string-array name="recap_good_titles">
+        <item>Godt gået! 🎉</item>
+        <item>Sådan! 💪</item>
+        <item>Du vandt dagen 🏆</item>
+        <item>Stærkt gået ✨</item>
+    </string-array>
+    <string-array name="recap_mid_titles">
+        <item>På rette vej 👣</item>
+        <item>Det går fremad 📈</item>
+        <item>Godt skridt 👏</item>
+    </string-array>
+    <string-array name="recap_bad_titles">
+        <item>Vi tager den i morgen 🌅</item>
+        <item>I morgen er en ny dag 🌱</item>
+        <item>Ingen skam i det 🤝</item>
+    </string-array>
+    <string-array name="recap_week_good_titles">
+        <item>Ugen der gik 🏆</item>
+        <item>Sikke en uge 🙌</item>
+        <item>Ugens resultat 🎯</item>
+    </string-array>
+    <string-array name="recap_week_bad_titles">
+        <item>Ugen der gik 📊</item>
+        <item>Ny uge, ny chance 🌱</item>
+    </string-array>
+    <string-array name="act_20">
+        <item>en kop kaffe i ro og mag</item>
+    </string-array>
+    <string-array name="act_45">
+        <item>en gåtur</item>
+        <item>et kapitel i en god bog</item>
+        <item>et langt opkald til en ven</item>
+    </string-array>
+    <string-array name="act_90">
+        <item>en løbetur og et bad</item>
+        <item>at lave aftensmad fra bunden</item>
+        <item>en træningstime</item>
+    </string-array>
+    <string-array name="act_150">
+        <item>en hel film</item>
+        <item>en lang middag</item>
+        <item>en tur i skoven</item>
+    </string-array>
+    <string-array name="act_300">
+        <item>en hel eftermiddag med familien</item>
+        <item>en god bog fra start til slut</item>
+    </string-array>
+    <string-array name="act_600">
+        <item>en hel arbejdsdag</item>
+    </string-array>
+    <string-array name="act_more">
+        <item>en weekendtur</item>
+        <item>at lære noget helt nyt</item>
+    </string-array>
+</resources>

@@ -31,6 +31,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,7 +85,7 @@ internal class DashboardActions(
     val onOpenPlayProtect: () -> Unit,
     val onDismissUpdated: () -> Unit,
     val onOpenStats: () -> Unit,
-    val onEditProfile: () -> Unit,
+    val onOpenSettings: () -> Unit,
     val onOpenPaywall: () -> Unit,
     val onTick: () -> Unit,
 )
@@ -116,7 +117,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         // ---- dashboard on top (tap for the week view)
-        item { Hero(m, onClick = a.onOpenStats, onEdit = a.onEditProfile) }
+        item { Hero(m, onClick = a.onOpenStats, onSettings = a.onOpenSettings) }
 
         val side = Modifier.padding(horizontal = 16.dp)
 
@@ -130,15 +131,15 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         // ---- apps, in their own box
         item {
             Section(
-                title = "Dine apps",
-                hint = "Tryk på en app for at ændre den",
-                action = "+ Tilføj",
+                title = t(R.string.your_apps),
+                hint = t(R.string.your_apps_hint),
+                action = t(R.string.add),
                 onAction = { picking = true },
                 modifier = side,
             ) {
                 if (state.apps.isEmpty()) {
                     Text(
-                        "Vælg de apps, du vil bruge med vilje.",
+                        t(R.string.choose_apps_empty),
                         color = muted,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
@@ -159,15 +160,15 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
         item {
             val minute = Blocker.minuteOfDay(now)
             Section(
-                title = "Skærmfri tid",
-                hint = "Alle apps er lukket hver dag i disse tidsrum",
-                action = "+ Tilføj",
+                title = t(R.string.screen_free),
+                hint = t(R.string.screen_free_hint),
+                action = t(R.string.add),
                 onAction = a.onAddBlock,
                 modifier = side,
             ) {
                 if (state.blocks.isEmpty()) {
                     Text(
-                        "Tilføj fx 21:00–07:00, så aftenen er din egen.",
+                        t(R.string.screen_free_empty),
                         color = muted,
                         modifier = Modifier.padding(vertical = 8.dp),
                     )
@@ -185,7 +186,7 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
                         Text(if (active) "🌙" else "🕘", style = MaterialTheme.typography.titleMedium)
                         Spacer(modifier = Modifier.width(14.dp))
                         Text(b.label(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                        if (active) Text("i gang", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                        if (active) Text(t(R.string.in_progress), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -228,29 +229,29 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
     confirmRemove?.let { app ->
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
-            title = { Text("Fjern ${app.label}?") },
-            text = { Text("Appen kan derefter åbnes frit igen, og dens streak forsvinder.") },
+            title = { Text(t(R.string.remove_app_q, app.label)) },
+            text = { Text(t(R.string.remove_app_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     a.onRemoveApp(app)
                     confirmRemove = null
-                }) { Text("Fjern") }
+                }) { Text(t(R.string.remove)) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Annuller") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text(t(R.string.cancel)) } },
         )
     }
     confirmRemoveBlock?.let { block ->
         AlertDialog(
             onDismissRequest = { confirmRemoveBlock = null },
-            title = { Text("Slet ${block.label()}?") },
-            text = { Text("Det lemper dine intentioner, så alle streaks starter forfra.") },
+            title = { Text(t(R.string.delete_block_q, block.label())) },
+            text = { Text(t(R.string.delete_block_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     a.onRemoveBlock(block)
                     confirmRemoveBlock = null
-                }) { Text("Slet") }
+                }) { Text(t(R.string.delete)) }
             },
-            dismissButton = { TextButton(onClick = { confirmRemoveBlock = null }) { Text("Annuller") } },
+            dismissButton = { TextButton(onClick = { confirmRemoveBlock = null }) { Text(t(R.string.cancel)) } },
         )
     }
 }
@@ -258,10 +259,10 @@ internal fun Dashboard(m: DashboardModel, a: DashboardActions) {
 // ------------------------------------------------------------------ hero dashboard
 
 @Composable
-private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
+private fun Hero(m: DashboardModel, onClick: () -> Unit, onSettings: () -> Unit) {
     val bestStreak = m.state.apps.maxOfOrNull { it.streak() } ?: 0
     val date = java.time.LocalDate.now()
-        .format(java.time.format.DateTimeFormatter.ofPattern("EEEE d. MMMM", java.util.Locale("da")))
+        .format(java.time.format.DateTimeFormatter.ofPattern(t(R.string.fmt_date_long), Lang.locale()))
         .replaceFirstChar { it.uppercase() }
     val white = Color.White
     val soft = Color.White.copy(alpha = 0.75f)
@@ -280,7 +281,7 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Intention", color = white, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(t(R.string.app_name), color = white, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                         if (Updater.isDev) {
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -298,6 +299,13 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                     Text(date, color = soft, style = MaterialTheme.typography.bodyMedium)
                 }
                 StatusPill(m.blockerOn)
+                androidx.compose.material3.IconButton(onClick = onSettings, modifier = Modifier.padding(start = 4.dp).size(40.dp)) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Filled.Settings,
+                        contentDescription = t(R.string.settings),
+                        tint = white,
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(22.dp))
 
@@ -312,7 +320,7 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                 val daysPerYear = m.avgNow?.let { ((p.baselineMin - it) * 365.0 / (60 * 24)).roundToInt() }
 
                 // ---- DIT LIV: the bar explains itself
-                Text("DIT LIV", color = soft, style = MaterialTheme.typography.labelLarge)
+                Text(t(R.string.your_life_caps), color = soft, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -323,14 +331,14 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            if (nowYears == null) "taget tilbage · fra i morgen" else "taget tilbage",
+                            if (nowYears == null) t(R.string.taken_back_tomorrow) else t(R.string.taken_back),
                             color = soft,
                             style = MaterialTheme.typography.labelLarge,
                         )
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(yearsText(baseYears), color = white, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                        Text("bag skærmen før", color = soft, style = MaterialTheme.typography.labelLarge)
+                        Text(t(R.string.behind_screen_before), color = soft, style = MaterialTheme.typography.labelLarge)
                     }
                 }
                 Spacer(modifier = Modifier.height(8.dp))
@@ -364,7 +372,7 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                             .background(white),
                     )
                     Text(
-                        "Mål ${yearsText(goalYears)}",
+                        t(R.string.goal_x, yearsText(goalYears)),
                         color = white,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
@@ -377,20 +385,20 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
 
                 // ---- PR. DAG: the four lines
                 Spacer(modifier = Modifier.height(18.dp))
-                Text("PR. DAG", color = soft, style = MaterialTheme.typography.labelLarge)
+                Text(t(R.string.per_day_caps), color = soft, style = MaterialTheme.typography.labelLarge)
                 Spacer(modifier = Modifier.height(6.dp))
                 val todayMin = m.screenTodaySeconds / 60
                 val max = maxOf(p.baselineMin, m.avgNow ?: 0, todayMin)
-                HeroBar("Før", p.baselineMin, max, Color(0xFFFFB4A8))
-                HeroBar("Nu", m.avgNow, max, white)
-                HeroBar("Mål", p.goalMin, max, green)
-                HeroBar("I dag", todayMin, max, if (todayMin > p.goalMin) Color(0xFFFFB4A8) else Color.White.copy(alpha = 0.6f))
+                HeroBar(t(R.string.before), p.baselineMin, max, Color(0xFFFFB4A8))
+                HeroBar(t(R.string.now), m.avgNow, max, white)
+                HeroBar(t(R.string.goal), p.goalMin, max, green)
+                HeroBar(t(R.string.today), todayMin, max, if (todayMin > p.goalMin) Color(0xFFFFB4A8) else Color.White.copy(alpha = 0.6f))
 
                 // ---- bottom line
                 if (daysPerYear != null && daysPerYear > 0) {
                     Spacer(modifier = Modifier.height(14.dp))
                     Text(
-                        "🌿 $daysPerYear dage frigjort om året",
+                        t(R.string.days_freed, daysPerYear),
                         color = white,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
@@ -398,23 +406,11 @@ private fun Hero(m: DashboardModel, onClick: () -> Unit, onEdit: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(4.dp))
             } else {
-                Text("Skærmtid i dag", color = soft, style = MaterialTheme.typography.labelLarge)
+                Text(t(R.string.screen_today), color = soft, style = MaterialTheme.typography.labelLarge)
                 Text(shortDuration(m.screenTodaySeconds / 60), color = white, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(16.dp))
             }
 
-            if (p != null) {
-                Text(
-                    "Ret dine svar",
-                    color = soft,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier
-                        .padding(top = 12.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onEdit)
-                        .padding(vertical = 4.dp),
-                )
-            }
         }
     }
 }
@@ -441,7 +437,7 @@ private fun HeroBar(label: String, minutes: Int?, max: Int, color: Color) {
             }
         }
         Text(
-            minutes?.let { shortDuration(it) } ?: "måles…",
+            minutes?.let { shortDuration(it) } ?: t(R.string.measuring),
             color = Color.White,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
@@ -467,7 +463,7 @@ private fun StatusPill(on: Boolean) {
                 .background(if (on) Color(0xFF4ADE80) else Color(0xFFFFB020)),
         )
         Spacer(modifier = Modifier.width(6.dp))
-        Text(if (on) "Aktiv" else "Slået fra", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(if (on) t(R.string.active) else t(R.string.off), color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -529,12 +525,12 @@ private fun ScreenTimeBlock(p: Profile.Data, todaySeconds: Int, lifeLine: String
             .clickable(onClick = onClick)
             .padding(vertical = 6.dp),
     ) {
-        Label("Skærmtid i dag")
+        Label(t(R.string.screen_today))
         Row(verticalAlignment = Alignment.Bottom) {
             Text(shortDuration(minutes), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.width(10.dp))
             Text(
-                "af ${shortDuration(p.goalMin)}",
+                t(R.string.of_x, shortDuration(p.goalMin)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(bottom = 6.dp),
@@ -587,15 +583,15 @@ private fun AppRow(app: TrackedApp, status: Blocker.Status, now: Long, icon: Ima
         is Blocker.Status.Active -> Triple(
             (status.until - now).coerceAtLeast(0) / (app.sessionMinutes * 60_000f),
             Good,
-            "Åben til ${hhmm(status.until)}",
+            t(R.string.open_until, hhmm(status.until)),
         )
         is Blocker.Status.Available -> Triple(
             status.left.toFloat() / status.total,
             primary,
-            "${status.left} af ${status.total} tilbage",
+            t(R.string.left_of, status.left, status.total),
         )
-        is Blocker.Status.Exhausted -> Triple(0f, primary, "Lukket til ${timeAndDate(status.nextAt)}")
-        is Blocker.Status.Blocked -> Triple(0f, primary, "Lukket til ${timeAndDate(status.until)}")
+        is Blocker.Status.Exhausted -> Triple(0f, primary, t(R.string.closed_until, timeAndDate(status.nextAt)))
+        is Blocker.Status.Blocked -> Triple(0f, primary, t(R.string.closed_until, timeAndDate(status.until)))
     }
 
     Row(
@@ -656,47 +652,47 @@ private fun Notice(content: @Composable () -> Unit) {
 
 @Composable
 private fun BlockerNotice(onEnable: () -> Unit, onAppInfo: () -> Unit) {
-    Text("Blokeringen er slået fra", fontWeight = FontWeight.Bold)
-    Text("Slå Intention til under Tilgængelighed.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(t(R.string.blocker_off_title), fontWeight = FontWeight.Bold)
+    Text(t(R.string.blocker_off_body), color = MaterialTheme.colorScheme.onSurfaceVariant)
     Spacer(modifier = Modifier.height(10.dp))
-    Button(onClick = onEnable) { Text("Slå til") }
+    Button(onClick = onEnable) { Text(t(R.string.turn_on)) }
     Spacer(modifier = Modifier.height(6.dp))
     Text(
-        "Står der \"Begrænset indstilling\"? Appinfo → ⋮ → Tillad begrænsede indstillinger.",
+        t(R.string.restricted_hint),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    TextButton(onClick = onAppInfo, contentPadding = PaddingValues(0.dp)) { Text("Åbn Appinfo") }
+    TextButton(onClick = onAppInfo, contentPadding = PaddingValues(0.dp)) { Text(t(R.string.open_app_info)) }
 }
 
 @Composable
 private fun PaywallNotice(onOpen: () -> Unit) {
-    Text("Intention er sat på pause", fontWeight = FontWeight.Bold)
+    Text(t(R.string.paused_title), fontWeight = FontWeight.Bold)
     Text(
-        "Start din gratis prøveperiode for at blokere apps igen.",
+        t(R.string.paused_body),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(10.dp))
-    Button(onClick = onOpen) { Text("Start 7 dage gratis") }
+    Button(onClick = onOpen) { Text(t(R.string.start_trial)) }
 }
 
 @Composable
 private fun BatteryNotice(onFix: () -> Unit) {
-    Text("Tillad baggrundsaktivitet, så telefonen ikke lukker blokeringen.")
+    Text(t(R.string.battery_body))
     Spacer(modifier = Modifier.height(10.dp))
-    Button(onClick = onFix) { Text("Tillad") }
+    Button(onClick = onFix) { Text(t(R.string.allow)) }
 }
 
 @Composable
 private fun UpdateNotice(version: Int, onPlayProtect: () -> Unit, onDownload: () -> Unit) {
-    Text("Ny version (1.$version)", fontWeight = FontWeight.Bold)
+    Text(t(R.string.new_version, version), fontWeight = FontWeight.Bold)
     Text(
-        "Sæt \"Scan apps med Play Protect\" på pause, hent og installer, og slå det til igen.",
+        t(R.string.new_version_body),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Spacer(modifier = Modifier.height(10.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = onDownload) { Text("Hent") }
+        Button(onClick = onDownload) { Text(t(R.string.download)) }
         Spacer(modifier = Modifier.width(8.dp))
         TextButton(onClick = onPlayProtect) { Text("Play Protect") }
     }
@@ -704,11 +700,11 @@ private fun UpdateNotice(version: Int, onPlayProtect: () -> Unit, onDownload: ()
 
 @Composable
 private fun UpdatedNotice(onPlayProtect: () -> Unit, onDismiss: () -> Unit) {
-    Text("Opdateret. Husk at slå Play Protect-scanning til igen.")
+    Text(t(R.string.updated_body))
     Row {
         TextButton(onClick = onPlayProtect, contentPadding = PaddingValues(0.dp)) { Text("Play Protect") }
         Spacer(modifier = Modifier.width(16.dp))
-        TextButton(onClick = onDismiss, contentPadding = PaddingValues(0.dp)) { Text("Det er gjort") }
+        TextButton(onClick = onDismiss, contentPadding = PaddingValues(0.dp)) { Text(t(R.string.done_it)) }
     }
 }
 

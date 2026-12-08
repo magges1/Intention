@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from the translation table. -->
+<resources>
+    <string name="a11y_description">Intent ser bara vilken app som är öppen – och i webbläsare bara adressen – så att den kan visa sin skärm när du öppnar en app eller sida du har begränsat. Den läser inget annat och skickar inget.</string>
+    <string name="widget_description">Öppningar kvar och streak för dina appar</string>
+    <string name="cancel">Avbryt</string>
+    <string name="remove">Ta bort</string>
+    <string name="delete">Radera</string>
+    <string name="save">Spara</string>
+    <string name="close">Stäng</string>
+    <string name="add">+ Lägg till</string>
+    <string name="start">Starta</string>
+    <string name="end">Slut</string>
+    <string name="next">Nästa</string>
+    <string name="back">Tillbaka</string>
+    <string name="allow">Tillåt</string>
+    <string name="turn_on">Slå på</string>
+    <string name="download">Hämta</string>
+    <string name="done_it">Klart</string>
+    <string name="not_now">Inte nu</string>
+    <string name="accept_continue">Godkänn och fortsätt</string>
+    <string name="no_thanks">Nej tack</string>
+    <string name="continue_">Fortsätt</string>
+    <string name="open_app_info">Öppna appinfo</string>
+    <string name="play_protect">Play Protect</string>
+    <string name="today">Idag</string>
+    <string name="left_of">%1$d av %2$d kvar</string>
+    <string name="open_until">Öppen till %1$s</string>
+    <string name="closed_until">Stängd till %1$s</string>
+    <string name="per_day">per dag</string>
+    <string name="per_hour">per timme</string>
+    <string name="per_hours">per %1$d timmar</string>
+    <string name="fmt_time_date">HH:mm · EEE d MMM</string>
+    <string name="fmt_date_long">EEEE d MMMM</string>
+    <string name="fmt_day_month">d MMM</string>
+    <string name="years_fmt">%1$s år</string>
+    <string name="unit_h">h</string>
+    <string name="unit_m">m</string>
+    <string name="minutes_n">%1$d min</string>
+    <string name="your_apps">Dina appar</string>
+    <string name="your_apps_hint">Tryck på en app för att ändra den</string>
+    <string name="choose_apps_empty">Välj apparna du vill använda medvetet.</string>
+    <string name="screen_free">Skärmfri tid</string>
+    <string name="screen_free_hint">Alla appar är stängda varje dag under dessa tider</string>
+    <string name="screen_free_empty">Lägg till t.ex. 21:00–07:00 så att kvällen är din.</string>
+    <string name="in_progress">pågår</string>
+    <string name="remove_app_q">Ta bort %1$s?</string>
+    <string name="remove_app_body">Appen kan då öppnas fritt igen och dess streak försvinner.</string>
+    <string name="delete_block_q">Radera %1$s?</string>
+    <string name="delete_block_body">Det lättar på dina intentioner, så alla streaks börjar om.</string>
+    <string name="your_life_caps">DITT LIV</string>
+    <string name="taken_back">tagna tillbaka</string>
+    <string name="taken_back_tomorrow">tagna tillbaka · från i morgon</string>
+    <string name="behind_screen_before">bakom skärmen förut</string>
+    <string name="goal_x">Mål %1$s</string>
+    <string name="per_day_caps">PER DAG</string>
+    <string name="before">Förut</string>
+    <string name="now">Nu</string>
+    <string name="goal">Mål</string>
+    <string name="days_freed">🌿 %1$d dagar frigjorda per år</string>
+    <string name="screen_today">Skärmtid idag</string>
+    <string name="measuring">mäts…</string>
+    <string name="active">Aktiv</string>
+    <string name="off">Av</string>
+    <string name="of_x">av %1$s</string>
+    <string name="blocker_off_title">Blockeringen är av</string>
+    <string name="blocker_off_body">Slå på Intent under Tillgänglighet.</string>
+    <string name="restricted_hint">Står det \"Begränsad inställning\"? Appinfo → ⋮ → Tillåt begränsade inställningar.</string>
+    <string name="paused_title">Intent är pausad</string>
+    <string name="paused_body">Starta din gratis provperiod för att blockera appar igen.</string>
+    <string name="start_trial">Starta 7 dagar gratis</string>
+    <string name="battery_body">Tillåt bakgrundsaktivitet så att telefonen inte stänger blockeringen.</string>
+    <string name="new_version">Ny version (1.%1$d)</string>
+    <string name="new_version_body">Pausa \"Skanna appar med Play Protect\", hämta och installera, och slå på det igen.</string>
+    <string name="updated_body">Uppdaterad. Kom ihåg att slå på Play Protect-skanning igen.</string>
+    <string name="update_check_failed">Kunde inte söka efter uppdatering</string>
+    <string name="latest_version">Du har den senaste versionen</string>
+    <string name="open_file_install">Öppna filen när den har hämtats och tryck på Installera</string>
+    <string name="cant_start">Kan inte starta %1$s</string>
+    <string name="x_blocked_now">%1$s är blockerad just nu</string>
+    <string name="no_opens_left">Inga öppningar kvar</string>
+    <string name="limit_loosened">Gränsen är lättad – streaken börjar om</string>
+    <string name="period_deleted">Borttagen – streaks börjar om</string>
+    <string name="choose_app">Välj app</string>
+    <string name="search_app">Sök efter app</string>
+    <string name="no_apps_match">Inga appar matchar \"%1$s\"</string>
+    <string name="num_opens">Antal öppningar</string>
+    <string name="period">Period</string>
+    <string name="duration_per_open">Tid per öppning</string>
+    <string name="also_site">Gäller även %1$s i webbläsaren.</string>
+    <string name="loosen_warning">Du lättar på gränsen – din streak på %1$d dagar börjar om.</string>
+    <string name="unknown_app">Okänd app</string>
+    <string name="blocked_now">Blockerad just nu</string>
+    <string name="streak_hold">🔥 %1$s i rad – håll i!</string>
+    <string name="use_opening">Vill du använda en öppning?\n%1$s</string>
+    <string name="open_for">Öppna i %1$d min</string>
+    <string name="none_left_until">Inga öppningar kvar.\nStängd till %1$s.</string>
+    <string name="screen_free_until">Skärmfri tid.\nStängd till %1$s.</string>
+    <string name="closes_in_minute">%1$s stängs om 1 minut</string>
+    <string name="widget_no_apps">Inga appar än</string>
+    <string name="disc_a11y_title">Intent använder tillgänglighet</string>
+    <string name="disc_a11y_body">För att kunna stoppa apparna du har valt använder Intent Androids tillgänglighetstjänst för att se vilken app som är öppen – och i webbläsare bara sidans adress (t.ex. instagram.com).\n\nDet används enbart för att visa Intent-skärmen när du öppnar en app eller sida du har begränsat. Intent läser inget annat på skärmen och inget lämnar din telefon.\n\nDu kan stänga av det under Inställningar → Tillgänglighet.</string>
+    <string name="disc_usage_title">Intent använder din användningsstatistik</string>
+    <string name="disc_usage_body">Intent läser telefonens användningsstatistik – vilka appar som har varit öppna och hur länge – för att visa din skärmtid, ditt snitt och vad tiden går till.\n\nData stannar på din telefon och skickas ingenstans. Du kan ta bort åtkomsten under Inställningar → Användningsåtkomst.</string>
+    <string name="life_goal_line">Når du ditt mål får du %1$s av ditt liv tillbaka</string>
+    <string name="life_on_course">I din nuvarande takt får du %1$s av ditt liv tillbaka</string>
+    <string name="life_same">Du ligger på din gamla vana – ditt mål ger %1$s tillbaka</string>
+    <string name="ob_q0_title">Hur mycket av ditt liv går till skärmen?</string>
+    <string name="ob_q0_body">Fyra snabba frågor. Sedan räknar vi ut det.</string>
+    <string name="ob_age">Hur gammal är du?</string>
+    <string name="age_years">%1$d år</string>
+    <string name="ob_time_q">Hur mycket tid lägger du på telefonen per dag?</string>
+    <string name="ob_time_fetched">Ditt snitt de senaste %1$d dagarna, från telefonens egen statistik. Justera gärna.</string>
+    <string name="ob_time_hint">Hämta ditt faktiska snitt från telefonen – eller gör en ärlig uppskattning.</string>
+    <string name="ob_fetch_btn">📱 Hämta från telefonen</string>
+    <string name="ob_no_history">Telefonen har ingen historik än – använd reglaget</string>
+    <string name="ob_find_usage">Hitta Intent och slå på \"Tillåt användningsåtkomst\"</string>
+    <string name="ob_result_avg">Med ditt snitt på %1$s om dagen motsvarar det resten av livet</string>
+    <string name="ob_result_plain">Resten av livet motsvarar det</string>
+    <string name="ob_result_tail">framför en skärm. Det är %1$d %% av tiden du är vaken.</string>
+    <string name="ob_goal_q">Hur långt ner vill du?</string>
+    <string name="ob_from">Från %1$s om dagen.</string>
+    <string name="ob_final_pre">Når du ditt mål får du</string>
+    <string name="ob_final_post">av ditt liv tillbaka. Vi följer det på startsidan.</string>
+    <string name="ob_whatnow">Vad nu?</string>
+    <string name="ob_get_started">Kom igång</string>
+    <string name="pw_welcome">Välkommen! Dina 7 gratisdagar har börjat 🎉</string>
+    <string name="pw_not_ready">Köp är inte redo än – försök igen om en stund</string>
+    <string name="pw_restored">Ditt abonnemang har återställts</string>
+    <string name="pw_none">Inget aktivt abonnemang hittades</string>
+    <string name="pw_title">Ta tillbaka ditt liv</string>
+    <string name="pw_sub">Når du ditt mål får du %1$s av ditt liv tillbaka. Intent hjälper dig hela vägen.</string>
+    <string name="pw_b1">Stoppa de automatiska öppningarna – även i webbläsaren</string>
+    <string name="pw_b2">Skärmfri tid morgon och kväll</string>
+    <string name="pw_b3">Se hur många år du tar tillbaka</string>
+    <string name="pw_b4">Kvällens sammanfattning och streaks</string>
+    <string name="pw_yearly">Årsvis</string>
+    <string name="pw_per_year">%1$s / år</string>
+    <string name="pw_yearly_note">Bästa priset – hälften så dyrt som månadsvis</string>
+    <string name="pw_save" formatted="false">Spara 50 %</string>
+    <string name="pw_monthly">Månadsvis</string>
+    <string name="pw_per_month">%1$s / mån</string>
+    <string name="pw_monthly_note">Flexibelt – säg upp när som helst</string>
+    <string name="pw_fine_year">Gratis i 7 dagar, sedan %1$s per år. Du kan säga upp när som helst i Google Play – även under provperioden, utan att betala något.</string>
+    <string name="pw_fine_month">Gratis i 7 dagar, sedan %1$s per månad. Du kan säga upp när som helst i Google Play – även under provperioden, utan att betala något.</string>
+    <string name="pw_restore">Återställ köp</string>
+    <string name="apps_caps">APPAR</string>
+    <string name="stats_footnote">Skärmtid är tiden telefonen är upplåst. Apptid räknas bara under en öppen session. Stoppade är varje gång Intent fångade en öppning.</string>
+    <string name="search_update">Sök efter uppdatering</string>
+    <string name="your_week">Din vecka</string>
+    <string name="got_back_week">tillbaka den här veckan</string>
+    <string name="stopped">stoppade</string>
+    <string name="opened">öppnade</string>
+    <string name="used">använt</string>
+    <string name="avg_per_day">snitt/dag</string>
+    <string name="screen_per_day">Skärmtid per dag</string>
+    <string name="goal_lower">mål %1$s</string>
+    <string name="chart_empty">Skärmtiden mäts från idag. Staplarna fylls på under veckan.</string>
+    <string name="see_apps_title">Se vilka appar tiden går till</string>
+    <string name="needs_usage">Kräver åtkomst till användningsdata.</string>
+    <string name="give_access">Ge åtkomst</string>
+    <string name="no_screen_recorded">Ingen skärmtid registrerad.</string>
+    <string name="show_fewer">Visa färre</string>
+    <string name="show_all_n">Visa alla %1$d appar</string>
+    <string name="chart_hint">Tryck på en dag för att se den. Tryck på en app för att inte räkna den.</string>
+    <string name="not_counted_caps">RÄKNAS INTE</string>
+    <string name="count_again">Räkna igen</string>
+    <string name="dont_count_q">Räkna inte %1$s?</string>
+    <string name="dont_count_body">Tiden i appen tas bort från din skärmtid överallt – startsida, vecka, \"Ditt liv\" och kvällsmeddelandet. Du kan ångra det här. Tips: uppdatera din \"förut\"-tid under Ändra dina svar så att jämförelsen blir rättvis.</string>
+    <string name="dont_count">Räkna inte</string>
+    <string name="most_tempted">Mest frestad %1$s – %2$s</string>
+    <string name="ready_new_version">Ny version klar – se startsidan</string>
+    <string name="recap_channel">Daglig sammanfattning</string>
+    <string name="recap_channel_desc">Varje kväll: hur mycket tid du fick tillbaka</string>
+    <string name="recap_streak"> 🔥 %1$d dagar i rad.</string>
+    <string name="recap_good_body">Idag fick du tillbaka %1$s – nog för %2$s. Du nådde ditt mål.%3$s%4$s</string>
+    <string name="recap_mid_body">Du fick tillbaka %1$s jämfört med förut. Du var %2$s från ditt mål – vi tar det i morgon.%3$s</string>
+    <string name="recap_bad_body">%1$s skärmtid idag – %2$s över din gamla vana. Lägg undan telefonen och försök igen i morgon. Du klarar det.</string>
+    <string name="recap_week_good">Du fick tillbaka %1$s den här veckan – nog för %2$s. %3$d av %4$d dagar under målet, och du stoppade dig själv %5$d gånger. Fortsätt så får du %6$s av ditt liv tillbaka.</string>
+    <string name="recap_week_bad">%1$s skärmtid den här veckan – lite över din gamla vana. Du nådde målet %2$d av %3$d dagar. Ny vecka i morgon – vi kör! 💪</string>
+    <string name="and_join">%1$s och %2$s</string>
+    <string name="settings">Inställningar</string>
+    <string name="language">Språk</string>
+    <string name="system_default">Telefonens språk</string>
+    <string name="evening_recap">Kvällsmeddelande</string>
+    <string name="evening_recap_hint">Ett meddelande kl. 21:00 med hur mycket tid du fick tillbaka</string>
+    <string name="permissions">Behörigheter</string>
+    <string name="perm_a11y">Blockering (tillgänglighet)</string>
+    <string name="perm_usage">Skärmtid (användningsåtkomst)</string>
+    <string name="perm_notif">Aviseringar</string>
+    <string name="state_on">På</string>
+    <string name="state_off">Av</string>
+    <string name="subscription">Abonnemang</string>
+    <string name="manage_sub">Hantera abonnemang</string>
+    <string name="privacy">Integritetspolicy</string>
+    <string name="about">Om</string>
+    <string name="version_x">Version 1.%1$d</string>
+    <string name="your_answers">Dina svar</string>
+    <string name="your_answers_hint">Ålder, skärmtid förut och ditt mål</string>
+    <string name="edit_answers">Ändra dina svar</string>
+    <plurals name="days_n">
+        <item quantity="one">%d dag</item>
+        <item quantity="other">%d dagar</item>
+    </plurals>
+    <plurals name="months_n">
+        <item quantity="one">%d månad</item>
+        <item quantity="other">%d månader</item>
+    </plurals>
+    <plurals name="hours_n">
+        <item quantity="one">%d timme</item>
+        <item quantity="other">%d timmar</item>
+    </plurals>
+    <plurals name="minutes_long">
+        <item quantity="one">%d minut</item>
+        <item quantity="other">%d minuter</item>
+    </plurals>
+    <plurals name="opens_stopped_week">
+        <item quantity="one">öppning stoppad den här veckan</item>
+        <item quantity="other">öppningar stoppade den här veckan</item>
+    </plurals>
+    <plurals name="times_stopped">
+        <item quantity="one">stoppad %d gång</item>
+        <item quantity="other">stoppad %d gånger</item>
+    </plurals>
+    <plurals name="recap_stopped">
+        <item quantity="one"> Du stoppade dig själv %d gång.</item>
+        <item quantity="other"> Du stoppade dig själv %d gånger.</item>
+    </plurals>
+    <string-array name="recap_good_titles">
+        <item>Bra jobbat! 🎉</item>
+        <item>Snyggt! 💪</item>
+        <item>Du vann dagen 🏆</item>
+        <item>Starkt jobbat ✨</item>
+    </string-array>
+    <string-array name="recap_mid_titles">
+        <item>På rätt väg 👣</item>
+        <item>Det går framåt 📈</item>
+        <item>Bra steg 👏</item>
+    </string-array>
+    <string-array name="recap_bad_titles">
+        <item>Vi tar det i morgon 🌅</item>
+        <item>I morgon är en ny dag 🌱</item>
+        <item>Ingen skam i det 🤝</item>
+    </string-array>
+    <string-array name="recap_week_good_titles">
+        <item>Veckan som gick 🏆</item>
+        <item>Vilken vecka 🙌</item>
+        <item>Veckans resultat 🎯</item>
+    </string-array>
+    <string-array name="recap_week_bad_titles">
+        <item>Veckan som gick 📊</item>
+        <item>Ny vecka, ny chans 🌱</item>
+    </string-array>
+    <string-array name="act_20">
+        <item>en kopp kaffe i lugn och ro</item>
+    </string-array>
+    <string-array name="act_45">
+        <item>en promenad</item>
+        <item>ett kapitel i en bra bok</item>
+        <item>ett långt samtal med en vän</item>
+    </string-array>
+    <string-array name="act_90">
+        <item>en löprunda och en dusch</item>
+        <item>att laga middag från grunden</item>
+        <item>ett träningspass</item>
+    </string-array>
+    <string-array name="act_150">
+        <item>en hel film</item>
+        <item>en lång middag</item>
+        <item>en tur i skogen</item>
+    </string-array>
+    <string-array name="act_300">
+        <item>en hel eftermiddag med familjen</item>
+        <item>en bra bok från början till slut</item>
+    </string-array>
+    <string-array name="act_600">
+        <item>en hel arbetsdag</item>
+    </string-array>
+    <string-array name="act_more">
+        <item>en weekendresa</item>
+        <item>att lära sig något helt nytt</item>
+    </string-array>
+</resources>

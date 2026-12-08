@@ -11,14 +11,14 @@ import java.util.Locale
 
 internal fun hhmm(t: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(t))
 
-/** "11:12 · man. 7. dec." */
-internal fun timeAndDate(t: Long): String =
-    SimpleDateFormat("HH:mm · EEE d. MMM", Locale("da")).format(Date(t))
+/** "11:12 · Mon Dec 7" in the app's language. */
+internal fun timeAndDate(time: Long): String =
+    SimpleDateFormat(t(R.string.fmt_time_date), Lang.locale()).format(Date(time))
 
 internal fun periodText(hours: Int): String = when (hours) {
-    24 -> "pr. dag"
-    1 -> "pr. time"
-    else -> "pr. $hours timer"
+    24 -> t(R.string.per_day)
+    1 -> t(R.string.per_hour)
+    else -> t(R.string.per_hours, hours)
 }
 
 private val iconCache = HashMap<String, ImageBitmap?>()
@@ -87,31 +87,16 @@ internal object Disclosure {
         android.app.AlertDialog.Builder(activity)
             .setTitle(title)
             .setMessage(message)
-            .setPositiveButton("Accepter og fortsæt") { _, _ -> onAccept() }
-            .setNegativeButton("Ikke nu", null)
+            .setPositiveButton(t(R.string.accept_continue)) { _, _ -> onAccept() }
+            .setNegativeButton(t(R.string.not_now), null)
             .show()
     }
 
-    fun accessibility(activity: android.app.Activity, onAccept: () -> Unit) = show(
-        activity,
-        "Intention bruger tilgængelighed",
-        "For at kunne stoppe de apps, du selv har valgt, bruger Intention Androids tilgængelighedstjeneste til at se, " +
-            "hvilken app der er åben – og i browsere kun adressen på siden (fx instagram.com).\n\n" +
-            "Det bruges udelukkende til at vise Intention-skærmen, når du åbner en app eller side, du har begrænset. " +
-            "Intention læser ikke andet indhold på skærmen, og intet sendes fra din telefon.\n\n" +
-            "Du kan slå det fra igen under Indstillinger → Tilgængelighed.",
-        onAccept,
-    )
+    fun accessibility(activity: android.app.Activity, onAccept: () -> Unit) =
+        show(activity, t(R.string.disc_a11y_title), t(R.string.disc_a11y_body), onAccept)
 
-    fun usage(activity: android.app.Activity, onAccept: () -> Unit) = show(
-        activity,
-        "Intention bruger din brugsstatistik",
-        "Intention læser telefonens brugsstatistik – hvilke apps der har været åbne og hvor længe – " +
-            "for at vise din skærmtid, dit gennemsnit og hvad tiden går til.\n\n" +
-            "Data bliver på din telefon og sendes ingen steder hen. " +
-            "Du kan fjerne adgangen igen under Indstillinger → Brugsadgang.",
-        onAccept,
-    )
+    fun usage(activity: android.app.Activity, onAccept: () -> Unit) =
+        show(activity, t(R.string.disc_usage_title), t(R.string.disc_usage_body), onAccept)
 }
 
 /** True for the Google Play build: Play handles updates. */

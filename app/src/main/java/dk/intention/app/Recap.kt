@@ -45,72 +45,72 @@ object Recap {
 
     // ---------- sending
 
+    /** Whether the evening message is on (Settings). */
+    fun enabled(ctx: Context): Boolean =
+        ctx.getSharedPreferences("recap", Context.MODE_PRIVATE).getBoolean("enabled", true)
+
+    fun setEnabled(ctx: Context, on: Boolean) {
+        ctx.getSharedPreferences("recap", Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
+    }
+
     fun send(ctx: Context) {
+        if (!enabled(ctx)) return
         val prefs = ctx.getSharedPreferences("recap", Context.MODE_PRIVATE)
-        val t = today()
-        if (prefs.getLong("lastDay", 0) == t) return
+        val day = today()
+        if (prefs.getLong("lastDay", 0) == day) return
         val profile = Profile.load(ctx) ?: return
         val stats = Stats.load(ctx)
-        screenCache = ScreenTime.minutesByDay(ctx, (0..6).map { t - it })
+        screenCache = ScreenTime.minutesByDay(ctx, (0..6).map { day - it })
 
-        val message = if (LocalDate.ofEpochDay(t).dayOfWeek == DayOfWeek.SUNDAY) {
-            weekly(ctx, profile, stats, t)
-        } else {
-            daily(ctx, profile, stats, t)
-        } ?: return
+        val sunday = LocalDate.ofEpochDay(day).dayOfWeek == DayOfWeek.SUNDAY
+        val message = (if (sunday) weekly(profile, stats, day) else daily(ctx, profile, stats, day)) ?: return
 
-        post(ctx, message.first, message.second, weekly = LocalDate.ofEpochDay(t).dayOfWeek == DayOfWeek.SUNDAY)
-        prefs.edit().putLong("lastDay", t).apply()
+        post(ctx, message.first, message.second, weekly = sunday)
+        prefs.edit().putLong("lastDay", day).apply()
     }
 
     private var screenCache: Map<Long, Int> = emptyMap()
 
-    @Suppress("UNUSED_PARAMETER")
-    private fun screenMinutes(stats: Map<Long, Map<String, Stats.Day>>, day: Long): Int = screenCache[day] ?: 0
+    private fun screenMinutes(day: Long): Int = screenCache[day] ?: 0
 
-    private fun daily(ctx: Context, p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, t: Long): Pair<String, String>? {
-        val screen = screenMinutes(stats, t)
+    private fun daily(ctx: Context, p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, day: Long): Pair<String, String>? {
+        val screen = screenMinutes(day)
         if (screen == 0) return null // nothing measured (blocking was off)
         val saved = p.baselineMin - screen
-        val stopped = stats[t].orEmpty().filterKeys { it != Stats.SCREEN }.values.sumOf { it.stopped }
+        val stopped = stats[day].orEmpty().filterKeys { it != Stats.SCREEN }.values.sumOf { it.stopped }
         val streak = Store.load(ctx).apps.maxOfOrNull { it.streak() } ?: 0
-        val streakLine = if (streak >= 2) " 🔥 $streak dage i træk." else ""
-        val stoppedLine = if (stopped > 0) " Du stoppede dig selv $stopped ${if (stopped == 1) "gang" else "gange"}." else ""
+        val streakLine = if (streak >= 2) t(R.string.recap_streak, streak) else ""
+        val stoppedLine = if (stopped > 0) tp(R.plurals.recap_stopped, stopped, stopped) else ""
 
         return when {
-            screen <= p.goalMin -> pick(
-                "Godt gået! 🎉", "Sådan! 💪", "Du vandt dagen 🏆", "Stærkt gået ✨",
-            ) to "I dag fik du ${long(saved)} tilbage – nok til ${activity(saved)}. Du ramte dit mål.$stoppedLine$streakLine"
+            screen <= p.goalMin -> pick(R.array.recap_good_titles) to
+                t(R.string.recap_good_body, long(saved), activity(saved), stoppedLine, streakLine)
 
-            saved > 0 -> pick(
-                "På rette vej 👣", "Det går fremad 📈", "Godt skridt 👏",
-            ) to "Du fik ${long(saved)} tilbage i forhold til før. Du var ${long(screen - p.goalMin)} fra dit mål – det tager vi i morgen.$stoppedLine"
+            saved > 0 -> pick(R.array.recap_mid_titles) to
+                t(R.string.recap_mid_body, long(saved), long(screen - p.goalMin), stoppedLine)
 
-            else -> pick(
-                "Vi tager den i morgen 🌅", "I morgen er en ny dag 🌱", "Ingen skam i det 🤝",
-            ) to "${long(screen)} skærmtid i dag – ${long(abs(saved))} over din gamle vane. Læg telefonen væk, og prøv igen i morgen. Du kan godt."
+            else -> pick(R.array.recap_bad_titles) to
+                t(R.string.recap_bad_body, long(screen), long(abs(saved)))
         }
     }
 
-    private fun weekly(ctx: Context, p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, t: Long): Pair<String, String>? {
-        val days = (0..6).map { t - it }.filter { screenMinutes(stats, it) > 0 }
+    private fun weekly(p: Profile.Data, stats: Map<Long, Map<String, Stats.Day>>, day: Long): Pair<String, String>? {
+        val days = (0..6).map { day - it }.filter { screenMinutes(it) > 0 }
         if (days.isEmpty()) return null
-        val total = days.sumOf { screenMinutes(stats, it) }
-        val saved = days.sumOf { p.baselineMin - screenMinutes(stats, it) }
-        val onGoal = days.count { screenMinutes(stats, it) <= p.goalMin }
+        val total = days.sumOf { screenMinutes(it) }
+        val saved = days.sumOf { p.baselineMin - screenMinutes(it) }
+        val onGoal = days.count { screenMinutes(it) <= p.goalMin }
         val stopped = days.sumOf { d -> stats[d].orEmpty().filterKeys { it != Stats.SCREEN }.values.sumOf { it.stopped } }
         val avg = total.toDouble() / days.size
         val years = Profile.yearsBack(p, avg)
 
         return if (saved > 0) {
-            pick("Ugen der gik 🏆", "Sikke en uge 🙌", "Ugens resultat 🎯") to
-                "Du fik ${long(saved)} tilbage i denne uge – nok til ${activity(saved)}. " +
-                "$onGoal af ${days.size} dage under målet, og du stoppede dig selv $stopped gange. " +
-                "Holder du det, får du ${yearsText(years)} af dit liv tilbage."
+            pick(R.array.recap_week_good_titles) to t(
+                R.string.recap_week_good,
+                long(saved), activity(saved), onGoal, days.size, stopped, yearsText(years),
+            )
         } else {
-            pick("Ugen der gik 📊", "Ny uge, ny chance 🌱") to
-                "${long(total)} skærmtid i denne uge – lidt over din gamle vane. " +
-                "$onGoal af ${days.size} dage ramte du målet. Ny uge i morgen – vi tager den! 💪"
+            pick(R.array.recap_week_bad_titles) to t(R.string.recap_week_bad, long(total), onGoal, days.size)
         }
     }
 
@@ -121,8 +121,8 @@ object Recap {
 
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm?.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Daglig opgørelse", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Hver aften: hvor meget tid du fik tilbage"
+            NotificationChannel(CHANNEL, t(R.string.recap_channel), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = t(R.string.recap_channel_desc)
             }
         )
         val target = if (weekly) StatsActivity::class.java else MainActivity::class.java
@@ -147,31 +147,33 @@ object Recap {
 
     // ---------- words
 
-    private fun pick(vararg options: String): String = options.random()
+    private fun pick(arrayId: Int): String = ta(arrayId).random()
 
-    /** "45 minutter", "1 time", "2 timer og 10 minutter" */
+    /** "45 minutes", "1 hour", "2 hours and 10 minutes" in the app's language */
     private fun long(minutes: Int): String {
         val h = minutes / 60
         val m = minutes % 60
-        val hs = if (h == 1) "1 time" else "$h timer"
-        val ms = if (m == 1) "1 minut" else "$m minutter"
+        val hs = tp(R.plurals.hours_n, h, h)
+        val ms = tp(R.plurals.minutes_long, m, m)
         return when {
             h == 0 -> ms
             m == 0 -> hs
-            else -> "$hs og $ms"
+            else -> t(R.string.and_join, hs, ms)
         }
     }
 
     /** Something real you could do with that time. */
-    private fun activity(minutes: Int): String = when {
-        minutes < 20 -> "en kop kaffe i ro og mag"
-        minutes < 45 -> pick("en gåtur", "et kapitel i en god bog", "et langt opkald til en ven")
-        minutes < 90 -> pick("en løbetur og et bad", "at lave aftensmad fra bunden", "en træningstime")
-        minutes < 150 -> pick("en hel film", "en lang middag", "en tur i skoven")
-        minutes < 300 -> pick("en hel eftermiddag med familien", "en god bog fra start til slut")
-        minutes < 600 -> "en hel arbejdsdag"
-        else -> pick("en weekendtur", "at lære noget helt nyt")
-    }
+    private fun activity(minutes: Int): String = pick(
+        when {
+            minutes < 20 -> R.array.act_20
+            minutes < 45 -> R.array.act_45
+            minutes < 90 -> R.array.act_90
+            minutes < 150 -> R.array.act_150
+            minutes < 300 -> R.array.act_300
+            minutes < 600 -> R.array.act_600
+            else -> R.array.act_more
+        }
+    )
 }
 
 /** Fires the evening recap, and re-schedules after reboot/update. */

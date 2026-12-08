@@ -59,26 +59,28 @@ object Profile {
     fun lifeLine(ctx: Context, d: Data): String {
         val avg = averageMinutes(ctx, d)
         return if (avg == null) {
-            "Rammer du dit mål, får du ${yearsText(yearsBack(d, d.goalMin.toDouble()))} af dit liv tilbage"
+            t(R.string.life_goal_line, yearsText(yearsBack(d, d.goalMin.toDouble())))
         } else {
             val back = yearsBack(d, avg)
-            if (back > 0.05) "På din nuværende kurs får du ${yearsText(back)} af dit liv tilbage"
-            else "Du ligger på niveau med din gamle vane – dit mål giver ${yearsText(yearsBack(d, d.goalMin.toDouble()))} tilbage"
+            if (back > 0.05) t(R.string.life_on_course, yearsText(back))
+            else t(R.string.life_same, yearsText(yearsBack(d, d.goalMin.toDouble())))
         }
     }
 }
 
-private val da = Locale("da")
-
 internal fun yearsText(years: Double): String = when {
-    years >= 1 -> String.format(da, "%.1f år", years)
-    years * 12 >= 1 -> "${(years * 12).roundToInt()} måneder"
-    else -> "${(years * 365).roundToInt()} dage"
+    years >= 1 -> t(R.string.years_fmt, String.format(Lang.locale(), "%.1f", years))
+    years * 12 >= 1 -> (years * 12).roundToInt().let { tp(R.plurals.months_n, it, it) }
+    else -> (years * 365).roundToInt().let { tp(R.plurals.days_n, it, it) }
 }
 
-/** "2 t 10 m" / "45 m" */
-internal fun shortDuration(minutes: Int): String = when {
-    minutes < 60 -> "$minutes m"
-    minutes % 60 == 0 -> "${minutes / 60} t"
-    else -> "${minutes / 60} t ${minutes % 60} m"
+/** "2 h 10 m" / "45 m" (hour unit in the app's language) */
+internal fun shortDuration(minutes: Int): String {
+    val h = t(R.string.unit_h)
+    val m = t(R.string.unit_m)
+    return when {
+        minutes < 60 -> "$minutes $m"
+        minutes % 60 == 0 -> "${minutes / 60} $h"
+        else -> "${minutes / 60} $h ${minutes % 60} $m"
+    }
 }

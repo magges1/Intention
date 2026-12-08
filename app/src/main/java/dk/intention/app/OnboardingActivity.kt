@@ -47,6 +47,9 @@ import kotlin.math.roundToInt
 /** First-run intro: age, screen time now, the years it costs, the goal, and the years you get back. */
 class OnboardingActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
+
     /** Screen time read from the phone's own history, once allowed. */
     private var fetched by mutableStateOf<UsageHistory.Result?>(null)
     private var waitingForAccess = false
@@ -62,7 +65,7 @@ class OnboardingActivity : ComponentActivity() {
     private fun fetch() {
         val r = UsageHistory.averageDaily(this)
         if (r == null) {
-            android.widget.Toast.makeText(this, "Telefonen har ingen historik endnu – brug skyderen", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(this, t(R.string.ob_no_history), android.widget.Toast.LENGTH_LONG).show()
         }
         fetched = r
     }
@@ -73,7 +76,7 @@ class OnboardingActivity : ComponentActivity() {
         } else {
             waitingForAccess = true
             Disclosure.usage(this) {
-                android.widget.Toast.makeText(this, "Find Intention og slå \"Tillad brugsadgang\" til", android.widget.Toast.LENGTH_LONG).show()
+                android.widget.Toast.makeText(this, t(R.string.ob_find_usage), android.widget.Toast.LENGTH_LONG).show()
                 UsageHistory.openSettings(this)
             }
         }
@@ -145,25 +148,25 @@ private fun Intro(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     when (s) {
                         0 -> {
-                            Title("Hvor meget af dit liv går til skærmen?")
-                            Body("Fire hurtige spørgsmål. Så regner vi det ud.")
+                            Title(t(R.string.ob_q0_title))
+                            Body(t(R.string.ob_q0_body))
                         }
                         1 -> {
-                            Title("Hvor gammel er du?")
-                            Big("$age år")
+                            Title(t(R.string.ob_age))
+                            Big(t(R.string.age_years, age))
                             WhiteSlider(age.toFloat(), 12f..90f, steps = 77) { age = it.roundToInt() }
                         }
                         2 -> {
-                            Title("Hvor meget tid bruger du på telefonen om dagen?")
+                            Title(t(R.string.ob_time_q))
                             if (fetched != null) {
-                                Body("Dit snit de sidste ${fetched.days} dage, fra telefonens egen statistik. Juster gerne.")
+                                Body(t(R.string.ob_time_fetched, fetched.days))
                             } else {
-                                Body("Hent dit faktiske snit fra telefonen – eller giv et ærligt skøn.")
+                                Body(t(R.string.ob_time_hint))
                                 OutlinedButton(
                                     onClick = onFetch,
                                     border = onGradientBorder,
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                                ) { Text("📱 Hent fra telefonen") }
+                                ) { Text(t(R.string.ob_fetch_btn)) }
                             }
                             Big(shortDuration(baseline))
                             WhiteSlider(baseline.toFloat(), 15f..720f, steps = 46) {
@@ -173,23 +176,23 @@ private fun Intro(
                         }
                         3 -> {
                             val years = Profile.yearsOnScreen(age, baseline.toDouble())
-                            Body(if (fetched != null) "Med dit snit på ${shortDuration(baseline)} om dagen svarer det i resten af dit liv til" else "I resten af dit liv svarer det til")
+                            Body(if (fetched != null) t(R.string.ob_result_avg, shortDuration(baseline)) else t(R.string.ob_result_plain))
                             Big(yearsText(years))
-                            Body("foran en skærm. Det er ${Profile.percentOfAwake(baseline.toDouble())} % af den tid, du er vågen.")
+                            Body(t(R.string.ob_result_tail, Profile.percentOfAwake(baseline.toDouble())))
                         }
                         4 -> {
-                            Title("Hvor meget vil du ned på?")
+                            Title(t(R.string.ob_goal_q))
                             Big(shortDuration(goal))
                             WhiteSlider(goal.toFloat(), 15f..baseline.toFloat().coerceAtLeast(30f), steps = ((baseline - 15) / 15 - 1).coerceAtLeast(0)) {
                                 goal = roundTo15(it.roundToInt()).coerceAtMost(baseline)
                             }
-                            Body("Fra ${shortDuration(baseline)} om dagen.")
+                            Body(t(R.string.ob_from, shortDuration(baseline)))
                         }
                         else -> {
                             val back = Profile.yearsBack(Profile.Data(age, baseline, goal, today()), goal.toDouble())
-                            Body("Rammer du dit mål, får du")
+                            Body(t(R.string.ob_final_pre))
                             Big(yearsText(back))
-                            Body("af dit liv tilbage. Vi følger med på forsiden.")
+                            Body(t(R.string.ob_final_post))
                         }
                     }
                 }
@@ -203,10 +206,10 @@ private fun Intro(
         ) {
             Text(
                 when (step) {
-                    0 -> "Start"
-                    3 -> "Hvad nu?"
-                    5 -> "Kom i gang"
-                    else -> "Næste"
+                    0 -> t(R.string.start)
+                    3 -> t(R.string.ob_whatnow)
+                    5 -> t(R.string.ob_get_started)
+                    else -> t(R.string.next)
                 },
                 fontWeight = FontWeight.SemiBold,
             )
@@ -217,7 +220,7 @@ private fun Intro(
             enabled = step > 0,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(if (step > 0) "Tilbage" else "", color = Color.White.copy(alpha = 0.8f))
+            Text(if (step > 0) t(R.string.back) else "", color = Color.White.copy(alpha = 0.8f))
         }
     }
 }

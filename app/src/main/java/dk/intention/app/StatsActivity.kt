@@ -62,9 +62,13 @@ import kotlin.math.roundToInt
 /** "Din uge": the week's win on top, screen time per day against the goal, your life, and each app. */
 class StatsActivity : ComponentActivity() {
 
+    override fun attachBaseContext(newBase: android.content.Context) = super.attachBaseContext(Lang.wrap(newBase))
+
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        if (intent.getBooleanExtra("checkUpdate", false)) checkForUpdate()
 
         val state = Store.load(this)
         val stats = Stats.load(this)
@@ -122,8 +126,7 @@ class StatsActivity : ComponentActivity() {
                         item {
                             Column(modifier = Modifier.padding(horizontal = 24.dp).navigationBarsPadding()) {
                                 Text(
-                                    "Skærmtid er den tid, telefonen er låst op. App-tid tæller kun i en åben session. " +
-                                        "Stoppet er hver gang Intention fangede en åbning.",
+                                    t(R.string.stats_footnote),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -134,7 +137,7 @@ class StatsActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    if (!isPlayBuild) TextButton(onClick = ::checkForUpdate) { Text("Søg efter opdatering") }
+                                    if (!isPlayBuild) TextButton(onClick = ::checkForUpdate) { Text(t(R.string.search_update)) }
                                 }
                             }
                         }
@@ -162,27 +165,27 @@ class StatsActivity : ComponentActivity() {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { finish() }) { Text("←", color = Color.White, style = MaterialTheme.typography.titleLarge) }
-                    Text("Din uge", color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(t(R.string.your_week), color = Color.White, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
                 Column(modifier = Modifier.padding(start = 12.dp)) {
                     Spacer(modifier = Modifier.height(14.dp))
                     // Wins first: time back if we know it, otherwise opens stopped.
                     if (savedMin != null && savedMin > 0) {
                         Text(shortDuration(savedMin), color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
-                        Text("fået tilbage i denne uge", color = soft, style = MaterialTheme.typography.titleMedium)
+                        Text(t(R.string.got_back_week), color = soft, style = MaterialTheme.typography.titleMedium)
                     } else {
                         Text("${week.stopped}", color = Color.White, style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            if (week.stopped == 1) "åbning stoppet i denne uge" else "åbninger stoppet i denne uge",
+                            tp(R.plurals.opens_stopped_week, week.stopped),
                             color = soft,
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
                     Spacer(modifier = Modifier.height(18.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Tile("${week.stopped}", "stoppet", Modifier.weight(1f))
-                        Tile("${week.opens}", "åbnet", Modifier.weight(1f))
-                        Tile(avgScreen?.let { shortDuration(it) } ?: "–", "snit/dag", Modifier.weight(1f))
+                        Tile("${week.stopped}", t(R.string.stopped), Modifier.weight(1f))
+                        Tile("${week.opens}", t(R.string.opened), Modifier.weight(1f))
+                        Tile(avgScreen?.let { shortDuration(it) } ?: "–", t(R.string.avg_per_day), Modifier.weight(1f))
                     }
                 }
             }
@@ -249,11 +252,11 @@ class StatsActivity : ComponentActivity() {
         var confirm by remember { mutableStateOf<String?>(null) }
 
         NiceCard {
-            CardTitle("Skærmtid pr. dag", trailing = "mål ${shortDuration(goalMin)}")
+            CardTitle(t(R.string.screen_per_day), trailing = t(R.string.goal_lower, shortDuration(goalMin)))
             Spacer(modifier = Modifier.height(16.dp))
             if (empty) {
                 Text(
-                    "Skærmtiden måles fra i dag. Søjlerne fyldes op i løbet af ugen.",
+                    t(R.string.chart_empty),
                     color = muted,
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -318,14 +321,14 @@ class StatsActivity : ComponentActivity() {
             // ---- unfolded: what the selected day went to
             Spacer(modifier = Modifier.height(18.dp))
             if (perApp == null) {
-                Text("Se hvilke apps tiden går til", fontWeight = FontWeight.SemiBold)
+                Text(t(R.string.see_apps_title), fontWeight = FontWeight.SemiBold)
                 Text(
-                    "Kræver adgang til brugsdata.",
+                    t(R.string.needs_usage),
                     color = muted,
                     style = MaterialTheme.typography.bodySmall,
                 )
                 TextButton(onClick = { Disclosure.usage(this@StatsActivity) { UsageHistory.openSettings(this@StatsActivity) } }, contentPadding = PaddingValues(0.dp)) {
-                    Text("Giv adgang")
+                    Text(t(R.string.give_access))
                 }
                 return@NiceCard
             }
@@ -341,7 +344,7 @@ class StatsActivity : ComponentActivity() {
             }
             Spacer(modifier = Modifier.height(8.dp))
             if (dayApps.isEmpty()) {
-                Text("Ingen skærmtid registreret.", color = muted, style = MaterialTheme.typography.bodyMedium)
+                Text(t(R.string.no_screen_recorded), color = muted, style = MaterialTheme.typography.bodyMedium)
             }
             val topMax = (dayApps.firstOrNull()?.value ?: 1).coerceAtLeast(1)
             (if (showAll) dayApps else dayApps.take(6)).forEach { (pkg, m) ->
@@ -383,11 +386,11 @@ class StatsActivity : ComponentActivity() {
             }
             if (dayApps.size > 6) {
                 TextButton(onClick = { showAll = !showAll }, contentPadding = PaddingValues(0.dp)) {
-                    Text(if (showAll) "Vis færre" else "Vis alle ${dayApps.size} apps")
+                    Text(if (showAll) t(R.string.show_fewer) else t(R.string.show_all_n, dayApps.size))
                 }
             }
             Text(
-                "Tryk på en dag for at se den. Tryk på en app for ikke at tælle den med.",
+                t(R.string.chart_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
             )
@@ -395,7 +398,7 @@ class StatsActivity : ComponentActivity() {
             // ---- apps not counted
             if (excluded.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text("TÆLLES IKKE MED", style = MaterialTheme.typography.labelMedium, color = muted)
+                Text(t(R.string.not_counted_caps), style = MaterialTheme.typography.labelMedium, color = muted)
                 excluded.forEach { pkg ->
                     Row(
                         modifier = Modifier
@@ -409,7 +412,7 @@ class StatsActivity : ComponentActivity() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(appLabel(this@StatsActivity, pkg), modifier = Modifier.weight(1f))
-                        Text("Tæl med igen", color = primary, style = MaterialTheme.typography.labelLarge)
+                        Text(t(R.string.count_again), color = primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -418,11 +421,10 @@ class StatsActivity : ComponentActivity() {
         confirm?.let { pkg ->
             AlertDialog(
                 onDismissRequest = { confirm = null },
-                title = { Text("Tæl ikke ${appLabel(this@StatsActivity, pkg)} med?") },
+                title = { Text(t(R.string.dont_count_q, appLabel(this@StatsActivity, pkg))) },
                 text = {
                     Text(
-                        "Tiden i appen fjernes fra din skærmtid overalt – forside, uge, \"Dit liv\" og aftenbeskeden. " +
-                            "Du kan fortryde det her. Tip: Opdater din \"før\"-tid under Ret dine svar, så sammenligningen er fair.",
+                        t(R.string.dont_count_body),
                     )
                 },
                 confirmButton = {
@@ -430,23 +432,24 @@ class StatsActivity : ComponentActivity() {
                         ScreenExclusions.set(this@StatsActivity, pkg, true)
                         confirm = null
                         recreate()
-                    }) { Text("Tæl ikke med") }
+                    }) { Text(t(R.string.dont_count)) }
                 },
-                dismissButton = { TextButton(onClick = { confirm = null }) { Text("Annuller") } },
+                dismissButton = { TextButton(onClick = { confirm = null }) { Text(t(R.string.cancel)) } },
             )
         }
     }
 
     private fun longDay(day: Long): String {
         val d = LocalDate.ofEpochDay(day)
-        val name = if (day == today()) "I dag"
-        else d.dayOfWeek.getDisplayName(TextStyle.FULL, Locale("da")).replaceFirstChar { it.uppercase() }
-        return "$name ${d.dayOfMonth}. ${d.month.getDisplayName(TextStyle.SHORT, Locale("da")).trimEnd('.')}"
+        val name = if (day == today()) t(R.string.today)
+        else d.dayOfWeek.getDisplayName(TextStyle.FULL, Lang.locale()).replaceFirstChar { it.uppercase(Lang.locale()) }
+        val date = java.time.format.DateTimeFormatter.ofPattern(t(R.string.fmt_day_month), Lang.locale()).format(d)
+        return "$name $date"
     }
 
     @Composable
     private fun DayLabels(days: List<Long>, selected: Long = today()) {
-        val t = selected
+        val sel = selected
         Row(modifier = Modifier.fillMaxWidth()) {
             days.forEach { d ->
                 Text(
@@ -454,8 +457,8 @@ class StatsActivity : ComponentActivity() {
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (d == t) FontWeight.Bold else FontWeight.Normal,
-                    color = if (d == t) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (d == sel) FontWeight.Bold else FontWeight.Normal,
+                    color = if (d == sel) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -505,8 +508,8 @@ class StatsActivity : ComponentActivity() {
             }
             Spacer(modifier = Modifier.height(14.dp))
             Row(modifier = Modifier.fillMaxWidth()) {
-                Number("${total.stopped}", "stoppet", Modifier.weight(1f), highlight = true)
-                Number("${total.opens}", "åbnet", Modifier.weight(1f))
+                Number("${total.stopped}", t(R.string.stopped), Modifier.weight(1f), highlight = true)
+                Number("${total.opens}", t(R.string.opened), Modifier.weight(1f))
                 Number(durationText(total.seconds), "brugt", Modifier.weight(1f))
             }
             // One line instead of bars: the day you were most tempted
@@ -514,8 +517,11 @@ class StatsActivity : ComponentActivity() {
             if (peak != null && peak.second.stopped > 0) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    "Mest fristet ${longDay(peak.first).replaceFirstChar { it.lowercase() }} – " +
-                        "${peak.second.stopped} ${if (peak.second.stopped == 1) "gang" else "gange"} stoppet",
+                    t(
+                        R.string.most_tempted,
+                        longDay(peak.first),
+                        tp(R.plurals.times_stopped, peak.second.stopped, peak.second.stopped),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -527,8 +533,8 @@ class StatsActivity : ComponentActivity() {
 
     private fun compact(min: Int): String = when {
         min < 60 -> "${min}m"
-        min % 60 == 0 -> "${min / 60}t"
-        else -> "${min / 60}t${min % 60}"
+        min % 60 == 0 -> "${min / 60}${t(R.string.unit_h)}"
+        else -> "${min / 60}${t(R.string.unit_h)}${min % 60}"
     }
 
     private fun checkForUpdate() {
@@ -536,9 +542,9 @@ class StatsActivity : ComponentActivity() {
             val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
             val current = Updater.currentVersion(this@StatsActivity)
             val msg = when {
-                latest == null -> "Kunne ikke tjekke for opdatering"
-                latest > current -> "Ny version klar – se forsiden"
-                else -> "Du har den nyeste version"
+                latest == null -> t(R.string.update_check_failed)
+                latest > current -> t(R.string.ready_new_version)
+                else -> t(R.string.latest_version)
             }
             Toast.makeText(this@StatsActivity, msg, Toast.LENGTH_SHORT).show()
             if (latest != null && latest > current) finish()
@@ -546,6 +552,6 @@ class StatsActivity : ComponentActivity() {
     }
 
     private fun dayLabel(day: Long): String =
-        LocalDate.ofEpochDay(day).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale("da")).trimEnd('.')
-            .take(3).replaceFirstChar { it.uppercase() }
+        LocalDate.ofEpochDay(day).dayOfWeek.getDisplayName(TextStyle.SHORT, Lang.locale()).trimEnd('.')
+            .take(3).replaceFirstChar { it.uppercase(Lang.locale()) }
 }
