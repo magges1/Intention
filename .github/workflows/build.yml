@@ -5,6 +5,11 @@ on:
   push:
     branches: [main, dev]
   workflow_dispatch:
+    inputs:
+      public_key:
+        description: "Signér Play-AAB med den gamle (offentlige) nøgle – kun indtil nulstillingen af upload-nøglen er aktiv"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -31,7 +36,9 @@ jobs:
           KS: ${{ secrets.UPLOAD_KEYSTORE_B64 }}
           PW: ${{ secrets.UPLOAD_KEY_PASSWORD }}
         run: |
-          if [ -n "$KS" ] && [ -n "$PW" ]; then
+          if [ "${{ inputs.public_key }}" = "true" ]; then
+            echo "Bruger den gamle nøgle (public_key=true)"
+          elif [ -n "$KS" ] && [ -n "$PW" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.keystore"
             echo "UPLOAD_ARGS=-PuploadStore=$RUNNER_TEMP/upload.keystore -PuploadPassword=$PW" >> "$GITHUB_ENV"
           fi
