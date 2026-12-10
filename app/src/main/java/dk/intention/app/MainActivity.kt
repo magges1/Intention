@@ -159,7 +159,10 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         blockerOn = isBlockerEnabled()
-        batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true
+        // Some phones (OnePlus/OPPO "Allow background usage") never report the exemption,
+        // so the card also goes away once the user has opened the battery settings from it.
+        batteryOk = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) ?: true ||
+            getSharedPreferences("ui", MODE_PRIVATE).getBoolean("battery_handled", false)
         refreshData()
         // Average over whole days since the start (reads the phone's history, so only on resume)
         avgNow = Profile.load(this)?.let { Profile.averageMinutes(this, it) }?.toInt()
@@ -218,6 +221,7 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("BatteryLife")
     private fun requestBatteryExemption() {
+        getSharedPreferences("ui", MODE_PRIVATE).edit().putBoolean("battery_handled", true).apply()
         if (isPlayBuild) {
             // Play build: open the battery settings list instead of asking directly.
             try {
