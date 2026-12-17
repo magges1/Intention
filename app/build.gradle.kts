@@ -21,6 +21,14 @@ android {
     namespace = "dk.intention.app"
     compileSdk = 36
 
+    // The language is chosen inside the app, so Google Play must install every language,
+    // not only the phone's (otherwise e.g. Danish is missing on an English phone).
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     defaultConfig {
         applicationId = "dk.intention.app"
         minSdk = 28
