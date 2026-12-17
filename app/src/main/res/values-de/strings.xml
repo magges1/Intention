@@ -37,8 +37,8 @@
     <string name="unit_h">h</string>
     <string name="unit_m">m</string>
     <string name="minutes_n">%1$d min</string>
-    <string name="your_apps">Deine Apps</string>
-    <string name="your_apps_hint">Tippe auf eine App, um sie zu ändern</string>
+    <string name="your_apps">Lege App-Limits fest</string>
+    <string name="your_apps_hint">Tippe auf eine App, um ihr Limit zu ändern</string>
     <string name="choose_apps_empty">Wähle die Apps, die du bewusst nutzen willst.</string>
     <string name="screen_free">Bildschirmfreie Zeit</string>
     <string name="screen_free_hint">Alle Apps sind in diesen Zeiten täglich gesperrt</string>

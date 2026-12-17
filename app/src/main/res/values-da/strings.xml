@@ -37,8 +37,8 @@
     <string name="unit_h">t</string>
     <string name="unit_m">m</string>
     <string name="minutes_n">%1$d min</string>
-    <string name="your_apps">Dine apps</string>
-    <string name="your_apps_hint">Tryk på en app for at ændre den</string>
+    <string name="your_apps">Sæt grænser for dine apps</string>
+    <string name="your_apps_hint">Tryk på en app for at ændre grænsen</string>
     <string name="choose_apps_empty">Vælg de apps, du vil bruge med vilje.</string>
     <string name="screen_free">Skærmfri tid</string>
     <string name="screen_free_hint">Alle apps er lukket hver dag i disse tidsrum</string>

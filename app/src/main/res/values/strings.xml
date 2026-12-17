@@ -38,8 +38,8 @@
     <string name="unit_h">h</string>
     <string name="unit_m">m</string>
     <string name="minutes_n">%1$d min</string>
-    <string name="your_apps">Your apps</string>
-    <string name="your_apps_hint">Tap an app to change it</string>
+    <string name="your_apps">Set your app limits</string>
+    <string name="your_apps_hint">Tap an app to change its limit</string>
     <string name="choose_apps_empty">Choose the apps you want to use on purpose.</string>
     <string name="screen_free">Screen-free time</string>
     <string name="screen_free_hint">All apps are closed every day during these hours</string>
