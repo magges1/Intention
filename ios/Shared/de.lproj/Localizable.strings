@@ -36,8 +36,8 @@
 "unit_h" = "h";
 "unit_m" = "m";
 "minutes_n" = "%1$d min";
-"your_apps" = "Deine Apps";
-"your_apps_hint" = "Tippe auf eine App, um sie zu ändern";
+"your_apps" = "Lege App-Limits fest";
+"your_apps_hint" = "Tippe auf eine App, um ihr Limit zu ändern";
 "choose_apps_empty" = "Wähle die Apps, die du bewusst nutzen willst.";
 "screen_free" = "Bildschirmfreie Zeit";
 "screen_free_hint" = "Alle Apps sind in diesen Zeiten täglich gesperrt";

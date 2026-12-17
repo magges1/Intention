@@ -36,8 +36,8 @@
 "unit_h" = "h";
 "unit_m" = "m";
 "minutes_n" = "%1$d min";
-"your_apps" = "Vos applis";
-"your_apps_hint" = "Touchez une appli pour la modifier";
+"your_apps" = "Fixez vos limites d'applis";
+"your_apps_hint" = "Touchez une appli pour modifier sa limite";
 "choose_apps_empty" = "Choisissez les applis que vous voulez utiliser consciemment.";
 "screen_free" = "Temps sans écran";
 "screen_free_hint" = "Toutes les applis sont fermées chaque jour pendant ces heures";

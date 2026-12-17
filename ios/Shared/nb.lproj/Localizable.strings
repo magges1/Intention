@@ -36,8 +36,8 @@
 "unit_h" = "t";
 "unit_m" = "m";
 "minutes_n" = "%1$d min";
-"your_apps" = "Appene dine";
-"your_apps_hint" = "Trykk på en app for å endre den";
+"your_apps" = "Sett grenser for appene dine";
+"your_apps_hint" = "Trykk på en app for å endre grensen";
 "choose_apps_empty" = "Velg appene du vil bruke med vilje.";
 "screen_free" = "Skjermfri tid";
 "screen_free_hint" = "Alle apper er stengt hver dag i disse tidsrommene";

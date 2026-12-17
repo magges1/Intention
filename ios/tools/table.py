@@ -56,8 +56,8 @@ T = {
 "minutes_n": ["%1$d min"]*8,
 
 # ---- dashboard
-"your_apps": ["Your apps","Dine apps","Deine Apps","Vos applis","Tus apps","Seus apps","Dina appar","Appene dine"],
-"your_apps_hint": ["Tap an app to change it","Tryk på en app for at ændre den","Tippe auf eine App, um sie zu ändern","Touchez une appli pour la modifier","Toca una app para cambiarla","Toque em um app para alterá-lo","Tryck på en app för att ändra den","Trykk på en app for å endre den"],
+"your_apps": ["Set your app limits","Sæt grænser for dine apps","Lege App-Limits fest","Fixez vos limites d'applis","Pon límites a tus apps","Defina limites para seus apps","Sätt gränser för dina appar","Sett grenser for appene dine"],
+"your_apps_hint": ["Tap an app to change its limit","Tryk på en app for at ændre grænsen","Tippe auf eine App, um ihr Limit zu ändern","Touchez une appli pour modifier sa limite","Toca una app para cambiar su límite","Toque em um app para alterar o limite","Tryck på en app för att ändra gränsen","Trykk på en app for å endre grensen"],
 "choose_apps_empty": ["Choose the apps you want to use on purpose.","Vælg de apps, du vil bruge med vilje.","Wähle die Apps, die du bewusst nutzen willst.","Choisissez les applis que vous voulez utiliser consciemment.","Elige las apps que quieres usar con intención.","Escolha os apps que você quer usar com intenção.","Välj apparna du vill använda medvetet.","Velg appene du vil bruke med vilje."],
 "screen_free": ["Screen-free time","Skærmfri tid","Bildschirmfreie Zeit","Temps sans écran","Tiempo sin pantalla","Tempo sem tela","Skärmfri tid","Skjermfri tid"],
 "screen_free_hint": ["All apps are closed every day during these hours","Alle apps er lukket hver dag i disse tidsrum","Alle Apps sind in diesen Zeiten täglich gesperrt","Toutes les applis sont fermées chaque jour pendant ces heures","Todas las apps se cierran cada día en estas horas","Todos os apps ficam fechados todos os dias nesses horários","Alla appar är stängda varje dag under dessa tider","Alle apper er stengt hver dag i disse tidsrommene"],
