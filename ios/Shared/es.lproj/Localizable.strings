@@ -204,6 +204,10 @@
 "ios_open_settings" = "Abrir Ajustes";
 "ios_lang_hint" = "Se cambia en Ajustes del iPhone para Intent";
 "ios_st_access" = "Acceso a Tiempo de uso";
+"ios_track_title" = "Cuenta tu tiempo de uso";
+"ios_track_body" = "Elige todas las categorías para que Intent siga tu tiempo de uso. Tu barra de vida y el resumen nocturno se basan en ello. Nada sale de tu móvil.";
+"ios_track_choose" = "Elegir todas las categorías";
+"ios_track_setting" = "Contar el tiempo de uso";
 "days_n_one" = "%d día";
 "days_n_other" = "%d días";
 "months_n_one" = "%d mes";

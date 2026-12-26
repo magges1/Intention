@@ -1,9 +1,12 @@
 import SwiftUI
+import FamilyControls
 
 struct SettingsView: View {
     @EnvironmentObject var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @State private var editAnswers = false
+    @State private var picking = false
+    @State private var trackDraft = FamilyActivitySelection()
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
@@ -21,6 +24,23 @@ struct SettingsView: View {
                     }
                     Button { editAnswers = true } label: { row(t("your_answers"), nil, hint: t("your_answers_hint")) }
                 }
+                Section {
+                    Toggle(isOn: Binding(
+                        get: { model.state.recapOn },
+                        set: { on in model.update { $0.recapOff = on ? nil : true } }
+                    )) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(t("evening_recap"))
+                            Text(t("evening_recap_hint")).font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    Button {
+                        trackDraft = model.state.track ?? FamilyActivitySelection()
+                        picking = true
+                    } label: {
+                        row(t("ios_track_setting"), model.state.isTracking ? t("state_on") : t("state_off"), hint: t("ios_track_choose"))
+                    }
+                }
                 Section(t("permissions")) {
                     Button { openSettings() } label: {
                         row(t("ios_st_access"), model.authorized ? t("state_on") : t("state_off"), hint: nil)
@@ -36,6 +56,8 @@ struct SettingsView: View {
             .navigationTitle(t("settings"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(t("close")) { dismiss() } } }
+            .familyActivityPicker(isPresented: $picking, selection: $trackDraft)
+            .onChange(of: picking) { open in if !open { model.setTracking(trackDraft) } }
             .fullScreenCover(isPresented: $editAnswers) {
                 OnboardingView(editing: true).environmentObject(model)
             }

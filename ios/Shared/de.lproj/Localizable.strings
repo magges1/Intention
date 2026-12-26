@@ -204,6 +204,10 @@
 "ios_open_settings" = "Einstellungen öffnen";
 "ios_lang_hint" = "Wird in den iPhone-Einstellungen für Intent geändert";
 "ios_st_access" = "Zugriff auf Bildschirmzeit";
+"ios_track_title" = "Zähle deine Bildschirmzeit";
+"ios_track_body" = "Wähle alle Kategorien, damit Intent deine Bildschirmzeit verfolgen kann. Dein Lebensbalken und die Abendbilanz bauen darauf auf. Nichts verlässt dein iPhone.";
+"ios_track_choose" = "Alle Kategorien wählen";
+"ios_track_setting" = "Bildschirmzeit zählen";
 "days_n_one" = "%d Tag";
 "days_n_other" = "%d Tage";
 "months_n_one" = "%d Monat";

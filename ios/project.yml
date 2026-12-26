@@ -39,6 +39,7 @@ targets:
       - target: ShieldConfig
       - target: ShieldAction
       - target: Monitor
+      - target: Report
 
   ShieldConfig:
     type: app-extension
@@ -93,6 +94,24 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).Monitor
+
+  # Exact screen time, drawn inside the app (ExtensionKit – Apple keeps the number in here)
+  Report:
+    type: extensionkit-extension
+    platform: iOS
+    sources: [Report, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dk.intention.app.report
+        CODE_SIGN_ENTITLEMENTS: Intent/Extension.entitlements
+    info:
+      path: Report/Info.plist
+      properties:
+        CFBundleDisplayName: Intent
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        EXAppExtensionAttributes:
+          EXExtensionPointIdentifier: com.apple.deviceactivityui.report-extension
 
 schemes:
   Intent:

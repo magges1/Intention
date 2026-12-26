@@ -8,6 +8,8 @@ final class Monitor: DeviceActivityMonitor {
         if activity == Blocker.dailyActivity {
             // New day: openings reset (Store.load rolls over), everything closed again
             Blocker.sync()
+        } else if activity == Blocker.recapActivity {
+            Recap.send()
         } else if let w = window(activity) {
             Blocker.lock(w)
         }
@@ -24,7 +26,13 @@ final class Monitor: DeviceActivityMonitor {
 
     override func eventDidReachThreshold(_ event: DeviceActivityEvent.Name, activity: DeviceActivityName) {
         super.eventDidReachThreshold(event, activity: activity)
-        if event == Blocker.sessionEnd, let id = session(activity) { Blocker.close(id) }
+        if event == Blocker.sessionEnd, let id = session(activity) {
+            Blocker.close(id)
+        } else if activity == Blocker.trackActivity, event.rawValue.hasPrefix("t-"),
+                  let minutes = Int(event.rawValue.dropFirst(2)) {
+            // Screen time passed another 10 minutes today
+            ScreenLog.record(minutes)
+        }
     }
 
     private func window(_ a: DeviceActivityName) -> BlockWindow? {

@@ -30,6 +30,15 @@ final class AppModel: ObservableObject {
         Blocker.sync()
     }
 
+    /// What counts as screen time; restarts the counting.
+    func setTracking(_ selection: FamilyActivitySelection) {
+        state = Store.update { s in
+            if s.track != selection { s.trackSince = AppState.dayKey() }
+            s.track = selection
+        }
+        Blocker.startTracking(state, restart: true)
+    }
+
     func requestAuthorization() async {
         try? await AuthorizationCenter.shared.requestAuthorization(for: .individual)
         reload()

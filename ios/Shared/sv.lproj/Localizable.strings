@@ -204,6 +204,10 @@
 "ios_open_settings" = "Öppna Inställningar";
 "ios_lang_hint" = "Ändras i iPhonens Inställningar för Intent";
 "ios_st_access" = "Åtkomst till Skärmtid";
+"ios_track_title" = "Räkna din skärmtid";
+"ios_track_body" = "Välj alla kategorier så att Intent kan följa din skärmtid. Din livsstapel och kvällsmeddelandet bygger på den. Inget lämnar din telefon.";
+"ios_track_choose" = "Välj alla kategorier";
+"ios_track_setting" = "Räkning av skärmtid";
 "days_n_one" = "%d dag";
 "days_n_other" = "%d dagar";
 "months_n_one" = "%d månad";

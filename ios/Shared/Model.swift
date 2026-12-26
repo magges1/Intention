@@ -82,6 +82,42 @@ struct BlockWindow: Codable, Identifiable, Equatable {
 
 func hhmm(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
 
+/// Screen time per day in minutes, counted by the Monitor extension in 10-minute steps.
+/// Kept apart from AppState so the extension and the app never overwrite each other.
+enum ScreenLog {
+    private static let key = "screen"
+    private static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
+
+    static func all() -> [String: Int] { defaults.dictionary(forKey: key) as? [String: Int] ?? [:] }
+
+    static func minutes(_ day: String = AppState.dayKey()) -> Int { all()[day] ?? 0 }
+
+    /// A threshold was passed: today is at least [minutes].
+    static func record(_ minutes: Int, at date: Date = Date()) {
+        let day = AppState.dayKey(date)
+        var log = all()
+        guard minutes > (log[day] ?? 0) else { return }
+        log[day] = minutes
+        let keep = Set((0..<21).compactMap { Calendar.current.date(byAdding: .day, value: -$0, to: date) }.map { AppState.dayKey($0) })
+        defaults.set(log.filter { keep.contains($0.key) }, forKey: key)
+    }
+
+    /// The last [n] days before today (or including today), oldest last.
+    static func days(_ n: Int, includingToday: Bool) -> [String] {
+        (0..<n).compactMap { Calendar.current.date(byAdding: .day, value: -($0 + (includingToday ? 0 : 1)), to: Date()) }
+            .map { AppState.dayKey($0) }
+    }
+
+    /// Average of the last 7 full days with data, like "Now" on Android. nil until there is a full day.
+    static func average(since: String?) -> Int? {
+        let log = all()
+        let values = days(7, includingToday: false)
+            .filter { since == nil || $0 > since! } // the first day was only partly counted
+            .compactMap { log[$0] }.filter { $0 > 0 }
+        return values.isEmpty ? nil : values.reduce(0, +) / values.count
+    }
+}
+
 struct Profile: Codable, Equatable {
     var age = 30
     var baselineMin = 240
@@ -91,7 +127,9 @@ struct Profile: Codable, Equatable {
     var remainingYears: Double { Double(max(1, Profile.lifeExpectancy - age)) }
     func yearsOnScreen(_ minPerDay: Double) -> Double { remainingYears * minPerDay / 1440 }
     var yearsBefore: Double { yearsOnScreen(Double(baselineMin)) }
-    var yearsBack: Double { yearsOnScreen(Double(baselineMin)) - yearsOnScreen(Double(goalMin)) }
+    var yearsBack: Double { yearsBack(at: Double(goalMin)) }
+    /// Years you get back living at [minPerDay] instead of your old habit.
+    func yearsBack(at minPerDay: Double) -> Double { yearsOnScreen(Double(baselineMin)) - yearsOnScreen(minPerDay) }
     var daysFreedPerYear: Int { Int((Double(baselineMin - goalMin) * 365 / 1440).rounded()) }
     static func percentOfAwake(_ minPerDay: Int) -> Int { Int((Double(minPerDay) / (16 * 60) * 100).rounded()) }
 }
@@ -107,6 +145,18 @@ struct AppState: Codable, Equatable {
     var profile: Profile?
     var day = AppState.dayKey()
     var stats: [String: DayStats] = [:]
+    /// What counts as screen time (the user picks all categories). nil = not counting.
+    var track: FamilyActivitySelection?
+    /// The day counting started; earlier days aren't used for averages.
+    var trackSince: String?
+    /// Evening message switched off in Settings (nil = on).
+    var recapOff: Bool?
+
+    var isTracking: Bool {
+        guard let t = track else { return false }
+        return !t.categoryTokens.isEmpty || !t.applicationTokens.isEmpty || !t.webDomainTokens.isEmpty
+    }
+    var recapOn: Bool { recapOff != true }
 
     static func dayKey(_ date: Date = Date()) -> String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
@@ -165,6 +215,10 @@ enum Store {
 /// so they can be locked and unlocked independently.
 enum Blocker {
     static let dailyActivity = DeviceActivityName("daily")
+    static let trackActivity = DeviceActivityName("track")
+    static let recapActivity = DeviceActivityName("recap")
+    static let trackStep = 10
+    static let trackMax = 18 * 60
     static let sessionEnd = DeviceActivityEvent.Name("end")
 
     private static func store(_ i: Intention) -> ManagedSettingsStore {
@@ -265,6 +319,18 @@ enum Blocker {
                 repeats: true
             )
         )
+        // Screen time is counted all day; the evening message goes out at 21:00
+        startTracking(s, restart: false)
+        if !center.activities.contains(recapActivity) {
+            try? center.startMonitoring(
+                recapActivity,
+                during: DeviceActivitySchedule(
+                    intervalStart: DateComponents(hour: 21, minute: 0),
+                    intervalEnd: DateComponents(hour: 21, minute: 15),
+                    repeats: true
+                )
+            )
+        }
         // Screen-free periods start and end on their own
         let wanted = Set(s.windows.map { windowName($0) })
         let stale = center.activities.filter { $0.rawValue.hasPrefix("w-") && !wanted.contains($0) }
@@ -279,6 +345,42 @@ enum Blocker {
                 )
             )
         }
+    }
+
+    /// Counts screen time: one event every 10 minutes of use (Apple won't give the number itself).
+    /// Each event that fires tells the Monitor "today is at least N minutes".
+    static func startTracking(_ s: AppState, restart: Bool) {
+        let center = DeviceActivityCenter()
+        guard s.isTracking, let sel = s.track else {
+            center.stopMonitoring([trackActivity])
+            return
+        }
+        if !restart && center.activities.contains(trackActivity) { return }
+        var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
+        for m in stride(from: trackStep, through: trackMax, by: trackStep) {
+            let threshold = DateComponents(hour: m / 60, minute: m % 60)
+            if #available(iOS 17.4, *) {
+                events[.init("t-\(m)")] = DeviceActivityEvent(
+                    applications: sel.applicationTokens, categories: sel.categoryTokens, webDomains: sel.webDomainTokens,
+                    threshold: threshold, includesPastActivity: true
+                )
+            } else {
+                events[.init("t-\(m)")] = DeviceActivityEvent(
+                    applications: sel.applicationTokens, categories: sel.categoryTokens, webDomains: sel.webDomainTokens,
+                    threshold: threshold
+                )
+            }
+        }
+        center.stopMonitoring([trackActivity])
+        try? center.startMonitoring(
+            trackActivity,
+            during: DeviceActivitySchedule(
+                intervalStart: DateComponents(hour: 0, minute: 0),
+                intervalEnd: DateComponents(hour: 23, minute: 59),
+                repeats: true
+            ),
+            events: events
+        )
     }
 
     /// Removes everything belonging to an intention or a period.

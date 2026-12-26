@@ -1,6 +1,12 @@
 import SwiftUI
 import FamilyControls
 import ManagedSettings
+import DeviceActivity
+import UserNotifications
+
+extension DeviceActivityReport.Context {
+    static let today = Self("today")
+}
 
 struct DashboardView: View {
     @EnvironmentObject var model: AppModel
@@ -8,12 +14,15 @@ struct DashboardView: View {
     @State private var editingWindow: BlockWindow?
     @State private var showSettings = false
     @State private var now = Date()
+    @State private var picking = false
+    @State private var trackDraft = FamilyActivitySelection()
     private let timer = Timer.publish(every: 20, on: .main, in: .common).autoconnect()
 
     var body: some View {
         ScrollView {
             VStack(spacing: 24) {
                 hero
+                if !model.state.isTracking { trackCard.padding(.horizontal, 16) }
                 apps.padding(.horizontal, 16)
                 windows.padding(.horizontal, 16)
             }
@@ -29,6 +38,32 @@ struct DashboardView: View {
             WindowEditor(initial: w, isNew: !model.state.windows.contains { $0.id == w.id })
         }
         .sheet(isPresented: $showSettings) { SettingsView() }
+        .familyActivityPicker(isPresented: $picking, selection: $trackDraft)
+        .onChange(of: picking) { open in if !open { model.setTracking(trackDraft) } }
+        .task {
+            // Ask once for the evening message
+            if model.state.recapOn {
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            }
+        }
+    }
+
+    // MARK: Count screen time
+
+    private var trackCard: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(t("ios_track_title")).font(.headline)
+                Text(t("ios_track_body")).font(.subheadline).foregroundStyle(.secondary)
+                Button(t("ios_track_choose")) {
+                    trackDraft = model.state.track ?? FamilyActivitySelection()
+                    picking = true
+                }
+                .font(.subheadline.weight(.semibold))
+                .padding(.top, 4)
+            }
+            .padding(16)
+        }
     }
 
     // MARK: Hero
@@ -58,24 +93,25 @@ struct DashboardView: View {
         .clipShape(UnevenRoundedRectangle(bottomLeadingRadius: 32, bottomTrailingRadius: 32, style: .continuous))
     }
 
+    /// Like Android: the bar is your old habit in years, green is what you're taking back now,
+    /// the white line is the goal. Without counting it falls back to the goal.
     private func life(_ p: Profile) -> some View {
+        let tracking = model.state.isTracking
+        let avg = tracking ? ScreenLog.average(since: model.state.trackSince) : nil
+        let todayMin = ScreenLog.minutes()
         let before = max(p.yearsBefore, 0.01)
-        let back = min(max(p.yearsBack, 0), before)
+        let back = tracking ? min(max(avg.map { p.yearsBack(at: Double($0)) } ?? 0, 0), before) : min(max(p.yearsBack, 0), before)
+        let goalFrac = min(max(p.yearsBack / before, 0), 1)
+        let scale = max(p.baselineMin, avg ?? 0, todayMin)
+        let daysFreed: Int? = tracking ? avg.map { Int((Double(p.baselineMin - $0) * 365 / 1440).rounded()) } : p.daysFreedPerYear
         let stats = model.state.stats[model.state.day] ?? DayStats()
+
         return VStack(alignment: .leading, spacing: 10) {
             Text(t("your_life_caps")).font(.caption.weight(.bold)).opacity(0.7)
-            // One bar = the years behind the screen before; green = what the goal gives back
-            GeometryReader { g in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(.white.opacity(0.25))
-                    Capsule().fill(Color.good).frame(width: g.size.width * back / before)
-                }
-            }
-            .frame(height: 14)
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading) {
-                    Text(yearsText(back)).font(.title2.bold())
-                    Text(t("taken_back")).font(.caption).opacity(0.75)
+                    Text(tracking && avg == nil ? "–" : yearsText(back)).font(.title2.bold()).foregroundStyle(Color.good)
+                    Text(tracking && avg == nil ? t("taken_back_tomorrow") : t("taken_back")).font(.caption).opacity(0.75)
                 }
                 Spacer()
                 VStack(alignment: .trailing) {
@@ -83,12 +119,37 @@ struct DashboardView: View {
                     Text(t("behind_screen_before")).font(.caption).opacity(0.75)
                 }
             }
+            GeometryReader { g in
+                ZStack(alignment: .topLeading) {
+                    Capsule().fill(.white.opacity(0.25)).frame(height: 14)
+                    Capsule().fill(Color.good).frame(width: g.size.width * back / before, height: 14)
+                    if tracking {
+                        RoundedRectangle(cornerRadius: 2).fill(.white)
+                            .frame(width: 4, height: 22)
+                            .offset(x: min(max(g.size.width * goalFrac - 2, 0), g.size.width - 4), y: -4)
+                        Text(t("goal_x", yearsText(p.yearsBack))).font(.caption.weight(.bold)).lineLimit(1)
+                            .offset(x: min(max(g.size.width * goalFrac - 36, 0), g.size.width - 90), y: 22)
+                    }
+                }
+            }
+            .frame(height: tracking ? 40 : 14)
             Divider().overlay(.white.opacity(0.3)).padding(.vertical, 4)
             Text(t("per_day_caps")).font(.caption.weight(.bold)).opacity(0.7)
-            bar(t("before"), p.baselineMin, of: p.baselineMin, color: .white.opacity(0.6))
-            bar(t("goal"), p.goalMin, of: p.baselineMin, color: .good)
+            bar(t("before"), p.baselineMin, of: scale, color: Color(red: 1, green: 0.71, blue: 0.66))
+            if tracking { bar(t("now"), avg, of: scale, color: .white) }
+            bar(t("goal"), p.goalMin, of: scale, color: .good)
+            if tracking {
+                // Exact number, drawn by the Report extension (falls back to nothing if Apple has no data yet)
+                DeviceActivityReport(.today, filter: DeviceActivityFilter(
+                    segment: .daily(during: DateInterval(start: Calendar.current.startOfDay(for: now), end: max(now, Calendar.current.startOfDay(for: now).addingTimeInterval(60)))),
+                    users: .all,
+                    devices: .init([.iPhone])
+                ))
+                .frame(height: 22)
+                .task(id: scale) { UserDefaults(suiteName: appGroup)?.set(scale, forKey: "heroMax") }
+            }
             HStack {
-                Text(t("days_freed", p.daysFreedPerYear)).font(.subheadline.weight(.semibold))
+                if let d = daysFreed, d > 0 { Text(t("days_freed", d)).font(.subheadline.weight(.semibold)) }
                 Spacer()
                 if stats.stopped > 0 { Text("✋ \(stats.stopped) \(t("stopped"))").font(.subheadline).opacity(0.85) }
             }
@@ -96,14 +157,16 @@ struct DashboardView: View {
         }
     }
 
-    private func bar(_ label: String, _ minutes: Int, of total: Int, color: Color) -> some View {
+    private func bar(_ label: String, _ minutes: Int?, of total: Int, color: Color) -> some View {
         HStack(spacing: 10) {
             Text(label).font(.subheadline).frame(width: 64, alignment: .leading)
             GeometryReader { g in
-                Capsule().fill(color).frame(width: max(8, g.size.width * Double(minutes) / Double(max(total, 1))))
+                if let minutes {
+                    Capsule().fill(color).frame(width: max(8, g.size.width * Double(minutes) / Double(max(total, 1))))
+                }
             }
             .frame(height: 10)
-            Text(shortDuration(minutes)).font(.subheadline.weight(.semibold)).frame(width: 70, alignment: .trailing)
+            Text(minutes.map(shortDuration) ?? "–").font(.subheadline.weight(.semibold)).frame(width: 70, alignment: .trailing)
         }
     }
 
