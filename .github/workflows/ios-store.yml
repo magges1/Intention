@@ -1,0 +1,98 @@
+name: iOS App Store page
+
+# Takes App Store screenshots in the simulator (8 languages) and, if "upload" is ticked,
+# uploads them with the store texts from ios/store/metadata to App Store Connect.
+# It never submits for review. Run by hand (Actions → iOS App Store page → Run workflow).
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload texts + screenshots to App Store Connect"
+        type: boolean
+        default: true
+
+jobs:
+  store:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          brew install xcodegen
+          cd ios && xcodegen generate
+          xcodebuild build -project Intent.xcodeproj -scheme Intent \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO -quiet
+
+      - name: Take screenshots
+        run: |
+          set -eo pipefail
+          # A 6.9" iPhone (1320 × 2868), the size App Store Connect requires
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone (17|16) Pro Max" | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "Simulator: $DEVICE"
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl status_bar "$DEVICE" override --time 9:41 --dataNetwork wifi --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          APP=$(find ios/build/Build/Products -name "Intent.app" -path "*iphonesimulator*" | head -1)
+          xcrun simctl install "$DEVICE" "$APP"
+
+          # App Store locale : app language : region
+          for entry in en-US:en:US da:da:DK de-DE:de:DE fr-FR:fr:FR es-ES:es:ES pt-BR:pt-BR:BR sv:sv:SE no:nb:NO; do
+            IFS=: read STORE LANG REGION <<< "$entry"
+            mkdir -p screens/$STORE
+            n=1
+            for screen in ob3 dashboard ob5 editor; do
+              xcrun simctl terminate "$DEVICE" dk.intention.app 2>/dev/null || true
+              xcrun simctl launch "$DEVICE" dk.intention.app -demo -screen $screen \
+                -AppleLanguages "($LANG)" -AppleLocale "${LANG%%-*}_$REGION" > /dev/null
+              sleep 5
+              xcrun simctl io "$DEVICE" screenshot "screens/$STORE/${n}_iphone69_$screen.png"
+              n=$((n+1))
+            done
+          done
+          ls -R screens | head -50
+          sips -g pixelWidth -g pixelHeight screens/en-US/*.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screens
+
+      - name: Upload to App Store Connect
+        if: ${{ inputs.upload }}
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          brew install fastlane
+          python3 - <<'PY'
+          import json, os
+          json.dump({
+              "key_id": os.environ["ASC_KEY_ID"].strip(),
+              "issuer_id": os.environ["ASC_ISSUER_ID"].strip(),
+              "key": os.environ["ASC_KEY_P8"],
+              "in_house": False,
+          }, open("asc_key.json", "w"))
+          PY
+          fastlane deliver \
+            --api_key_path asc_key.json \
+            --app_identifier dk.intention.app \
+            --platform ios \
+            --app_version 1.0 \
+            --skip_binary_upload \
+            --metadata_path ios/store/metadata \
+            --screenshots_path screens \
+            --overwrite_screenshots \
+            --force \
+            --submit_for_review false \
+            --automatic_release false \
+            --run_precheck_before_submit false

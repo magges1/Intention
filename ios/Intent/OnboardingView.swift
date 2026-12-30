@@ -6,6 +6,7 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     var startAtAccess = false
     var editing = false
+    var demoStep: Int?
 
     @State private var step = 0
     @State private var age = 30.0
@@ -42,6 +43,7 @@ struct OnboardingView: View {
                 age = Double(p.age); baseline = Double(p.baselineMin); goal = Double(p.goalMin)
             }
             if startAtAccess { step = 6 }
+            if let s = demoStep { step = s }
         }
     }
 

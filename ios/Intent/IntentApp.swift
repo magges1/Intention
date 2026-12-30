@@ -17,15 +17,17 @@ struct IntentApp: App {
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var state = Store.load()
-    @Published var authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+    @Published var state = Demo.on ? Demo.state() : Store.load()
+    @Published var authorized = Demo.on || AuthorizationCenter.shared.authorizationStatus == .approved
 
     func reload() {
+        if Demo.on { return }
         state = Store.load()
         authorized = AuthorizationCenter.shared.authorizationStatus == .approved
     }
 
     func update(_ change: (inout AppState) -> Void) {
+        if Demo.on { change(&state); return }
         state = Store.update(change)
         Blocker.sync()
     }
@@ -49,7 +51,9 @@ final class AppModel: ObservableObject {
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     var body: some View {
-        if model.state.profile == nil || !model.authorized {
+        if let step = Demo.onboardingStep {
+            OnboardingView(demoStep: step)
+        } else if model.state.profile == nil || !model.authorized {
             OnboardingView(startAtAccess: model.state.profile != nil)
         } else {
             DashboardView()

@@ -22,7 +22,7 @@ struct DashboardView: View {
         ScrollView {
             VStack(spacing: 24) {
                 hero
-                if !model.state.isTracking { trackCard.padding(.horizontal, 16) }
+                if !model.state.isTracking && !Demo.on { trackCard.padding(.horizontal, 16) }
                 apps.padding(.horizontal, 16)
                 windows.padding(.horizontal, 16)
             }
@@ -41,6 +41,10 @@ struct DashboardView: View {
         .familyActivityPicker(isPresented: $picking, selection: $trackDraft)
         .onChange(of: picking) { open in if !open { model.setTracking(trackDraft) } }
         .task {
+            if Demo.on {
+                if Demo.screen == "editor" { editing = model.state.intentions.first }
+                return
+            }
             // Ask once for the evening message
             if model.state.recapOn {
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
@@ -96,7 +100,7 @@ struct DashboardView: View {
     /// Like Android: the bar is your old habit in years, green is what you're taking back now,
     /// the white line is the goal. Without counting it falls back to the goal.
     private func life(_ p: Profile) -> some View {
-        let tracking = model.state.isTracking
+        let tracking = model.state.isTracking || Demo.on
         let avg = tracking ? ScreenLog.average(since: model.state.trackSince) : nil
         let todayMin = ScreenLog.minutes()
         let before = max(p.yearsBefore, 0.01)
@@ -138,7 +142,9 @@ struct DashboardView: View {
             bar(t("before"), p.baselineMin, of: scale, color: Color(red: 1, green: 0.71, blue: 0.66))
             if tracking { bar(t("now"), avg, of: scale, color: .white) }
             bar(t("goal"), p.goalMin, of: scale, color: .good)
-            if tracking {
+            if Demo.on {
+                bar(t("today"), todayMin, of: scale, color: .white.opacity(0.6))
+            } else if tracking {
                 // Exact number, drawn by the Report extension (falls back to nothing if Apple has no data yet)
                 DeviceActivityReport(.today, filter: DeviceActivityFilter(
                     segment: .daily(during: DateInterval(start: Calendar.current.startOfDay(for: now), end: max(now, Calendar.current.startOfDay(for: now).addingTimeInterval(60)))),
@@ -195,12 +201,16 @@ struct DashboardView: View {
                 ForEach(Array(i.selection.applicationTokens.prefix(3)), id: \.self) { token in
                     Label(token).labelStyle(.iconOnly).frame(width: 32, height: 32)
                 }
-                if i.selection.applicationTokens.isEmpty {
+                if let demo = Demo.title(i) {
+                    Image(systemName: demo.1).font(.title2).foregroundStyle(Color.brand).frame(width: 32, height: 32)
+                } else if i.selection.applicationTokens.isEmpty {
                     Image(systemName: "square.grid.2x2.fill").font(.title2).foregroundStyle(Color.brand)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
-                if let first = i.selection.applicationTokens.first, i.itemCount == 1 {
+                if let demo = Demo.title(i) {
+                    Text(demo.0).font(.body.weight(.semibold))
+                } else if let first = i.selection.applicationTokens.first, i.itemCount == 1 {
                     Label(first).labelStyle(.titleOnly).font(.body.weight(.semibold))
                 } else {
                     Text(t("ios_apps_count", i.itemCount)).font(.body.weight(.semibold))

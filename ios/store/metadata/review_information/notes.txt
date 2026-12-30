@@ -1,0 +1,9 @@
+Intent is a self-control app for the person using the iPhone. It uses Screen Time with individual authorization (AuthorizationCenter .individual), not parental controls. Family Controls (Distribution) has been granted to our team.
+
+How to test:
+1. Answer the intro questions (age, screen time, goal) and tap "Get started". Allow Screen Time access.
+2. Under "Set your app limits", tap "+ Add", choose one or more apps and set e.g. 1 opening per day of 1 minute.
+3. Open the chosen app: Apple's shield appears with an "Open for 1 min" button. After 1 minute the app closes again. When no openings are left it stays closed until midnight.
+4. Optional: on the dashboard, "Count your screen time" → choose all categories. The dashboard then shows real screen time (DeviceActivityReport) and an evening message is sent at 21:00.
+
+No account or login is needed. No data leaves the device.

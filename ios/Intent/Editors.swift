@@ -26,7 +26,7 @@ struct IntentionEditor: View {
                         HStack {
                             Text(t("ios_choose_apps"))
                             Spacer()
-                            Text(draft.itemCount == 0 ? "" : t("ios_apps_count", draft.itemCount)).foregroundStyle(.secondary)
+                            Text(Demo.title(draft)?.0 ?? (draft.itemCount == 0 ? "" : t("ios_apps_count", draft.itemCount))).foregroundStyle(.secondary)
                         }
                     }
                 }

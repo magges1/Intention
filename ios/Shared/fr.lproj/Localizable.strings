@@ -204,6 +204,9 @@
 "ios_open_settings" = "Ouvrir Réglages";
 "ios_lang_hint" = "Se change dans Réglages de l'iPhone pour Intent";
 "ios_st_access" = "Accès à Temps d'écran";
+"ios_demo_social" = "Réseaux sociaux";
+"ios_demo_video" = "Vidéos";
+"ios_demo_news" = "Actualités";
 "ios_track_title" = "Comptez votre temps d'écran";
 "ios_track_body" = "Choisissez toutes les catégories pour qu'Intent suive votre temps d'écran. Votre barre de vie et le bilan du soir en dépendent. Rien ne quitte votre téléphone.";
 "ios_track_choose" = "Choisir toutes les catégories";

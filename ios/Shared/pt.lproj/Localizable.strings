@@ -204,6 +204,9 @@
 "ios_open_settings" = "Abrir Ajustes";
 "ios_lang_hint" = "Altere nos Ajustes do iPhone para o Intent";
 "ios_st_access" = "Acesso ao Tempo de Uso";
+"ios_demo_social" = "Redes sociais";
+"ios_demo_video" = "Vídeos";
+"ios_demo_news" = "Notícias";
 "ios_track_title" = "Conte seu tempo de tela";
 "ios_track_body" = "Escolha todas as categorias para o Intent acompanhar seu tempo de tela. Sua barra da vida e o resumo da noite dependem disso. Nada sai do seu celular.";
 "ios_track_choose" = "Escolher todas as categorias";

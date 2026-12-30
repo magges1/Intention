@@ -92,6 +92,9 @@ enum ScreenLog {
 
     static func minutes(_ day: String = AppState.dayKey()) -> Int { all()[day] ?? 0 }
 
+    /// Only for the App Store screenshots (demo mode).
+    static func replace(_ log: [String: Int]) { defaults.set(log, forKey: key) }
+
     /// A threshold was passed: today is at least [minutes].
     static func record(_ minutes: Int, at date: Date = Date()) {
         let day = AppState.dayKey(date)

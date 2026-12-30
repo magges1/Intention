@@ -204,6 +204,9 @@
 "ios_open_settings" = "Åbn Indstillinger";
 "ios_lang_hint" = "Skiftes i iPhonens Indstillinger for Intent";
 "ios_st_access" = "Adgang til Skærmtid";
+"ios_demo_social" = "Sociale medier";
+"ios_demo_video" = "Video";
+"ios_demo_news" = "Nyheder";
 "ios_track_title" = "Tæl din skærmtid";
 "ios_track_body" = "Vælg alle kategorier, så Intent kan følge din skærmtid. Din livsbjælke og aftenbeskeden bygger på den. Intet forlader din telefon.";
 "ios_track_choose" = "Vælg alle kategorier";

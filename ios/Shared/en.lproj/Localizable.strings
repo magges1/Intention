@@ -204,6 +204,9 @@
 "ios_open_settings" = "Open Settings";
 "ios_lang_hint" = "Changed in the iPhone's Settings for Intent";
 "ios_st_access" = "Screen Time access";
+"ios_demo_social" = "Social media";
+"ios_demo_video" = "Video";
+"ios_demo_news" = "News";
 "ios_track_title" = "Count your screen time";
 "ios_track_body" = "Choose all categories so Intent can follow your screen time. Your life bar and the evening message are built on it. Nothing leaves your phone.";
 "ios_track_choose" = "Choose all categories";
