@@ -19,6 +19,7 @@ jobs:
           cd ios && xcodegen generate
       - name: Build
         run: |
+          set -o pipefail
           cd ios
           xcodebuild build \
             -project Intent.xcodeproj -scheme Intent \

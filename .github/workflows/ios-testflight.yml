@@ -34,6 +34,7 @@ jobs:
 
       - name: Archive
         run: |
+          set -o pipefail
           cd ios
           KEY_ID=$(echo $ASC_KEY_ID | tr -d '[:space:]')
           xcodebuild archive \
@@ -45,7 +46,7 @@ jobs:
             -authenticationKeyID $KEY_ID \
             -authenticationKeyIssuerID $(echo $ASC_ISSUER_ID | tr -d '[:space:]') \
             DEVELOPMENT_TEAM=$TEAM_ID \
-            CURRENT_PROJECT_VERSION=${{ github.run_number }} | xcpretty || exit ${PIPESTATUS[0]}
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} -quiet
 
       - name: Upload to TestFlight
         run: |
