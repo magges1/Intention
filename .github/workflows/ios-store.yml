@@ -94,6 +94,7 @@ jobs:
               "in_house": False,
           }, open("asc_key.json", "w"))
           PY
+          touch Deliverfile   # otherwise deliver starts its setup wizard
           fastlane deliver \
             --api_key_path asc_key.json \
             --app_identifier dk.intention.app \
