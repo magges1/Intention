@@ -11,6 +11,9 @@ on:
         type: boolean
         default: true
 
+permissions:
+  contents: write
+
 jobs:
   store:
     runs-on: macos-15
@@ -65,6 +68,14 @@ jobs:
         with:
           name: screenshots
           path: screens
+
+      - name: Save screenshots on the ios-screenshots branch (to look at on GitHub)
+        run: |
+          cd screens
+          git init -q -b ios-screenshots
+          git add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -qm "App Store screenshots"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ios-screenshots
 
       - name: Upload to App Store Connect
         if: ${{ inputs.upload }}
