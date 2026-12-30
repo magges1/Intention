@@ -1,0 +1,72 @@
+name: iOS TestFlight
+
+# Signs the iPhone app and uploads it to TestFlight. Run by hand (Actions → iOS TestFlight → Run workflow).
+# Signing is automatic: Xcode uses the App Store Connect API key to register the bundle IDs,
+# the App Group and the certificate/profiles. Needs the Family Controls (Distribution) approval from Apple.
+on:
+  workflow_dispatch:
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check API key and app
+        run: |
+          pip3 install --quiet --break-system-packages pyjwt cryptography
+          python3 ios/tools/asc_check.py
+
+      - name: API key file
+        run: |
+          mkdir -p ~/private_keys
+          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_$(echo $ASC_KEY_ID | tr -d '[:space:]').p8
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Archive
+        run: |
+          cd ios
+          KEY_ID=$(echo $ASC_KEY_ID | tr -d '[:space:]')
+          xcodebuild archive \
+            -project Intent.xcodeproj -scheme Intent \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Intent.xcarchive \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID $KEY_ID \
+            -authenticationKeyIssuerID $(echo $ASC_ISSUER_ID | tr -d '[:space:]') \
+            DEVELOPMENT_TEAM=$TEAM_ID \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} | xcpretty || exit ${PIPESTATUS[0]}
+
+      - name: Upload to TestFlight
+        run: |
+          cd ios
+          KEY_ID=$(echo $ASC_KEY_ID | tr -d '[:space:]')
+          cat > build/ExportOptions.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/Intent.xcarchive \
+            -exportOptionsPlist build/ExportOptions.plist \
+            -exportPath build/export \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID $KEY_ID \
+            -authenticationKeyIssuerID $(echo $ASC_ISSUER_ID | tr -d '[:space:]')

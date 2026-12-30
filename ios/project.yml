@@ -11,6 +11,8 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     SWIFT_VERSION: "5.0"
     TARGETED_DEVICE_FAMILY: "1"
+    DEVELOPMENT_TEAM: M27LDF7KKH
+    CODE_SIGN_STYLE: Automatic
 
 targets:
   Intent:
@@ -27,6 +29,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: Intent/Info.plist
       properties:
@@ -35,6 +38,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         CFBundleLocalizations: [en, da, de, fr, es, pt, sv, nb]
+        ITSAppUsesNonExemptEncryption: false
     dependencies:
       - target: ShieldConfig
       - target: ShieldAction
