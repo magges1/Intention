@@ -88,12 +88,15 @@ enum ScreenLog {
     private static let key = "screen"
     private static var defaults: UserDefaults { UserDefaults(suiteName: appGroup) ?? .standard }
 
-    static func all() -> [String: Int] { defaults.dictionary(forKey: key) as? [String: Int] ?? [:] }
+    /// Demo mode keeps the log in memory (the simulator build has no App Group).
+    private static var memory: [String: Int]?
+
+    static func all() -> [String: Int] { memory ?? defaults.dictionary(forKey: key) as? [String: Int] ?? [:] }
 
     static func minutes(_ day: String = AppState.dayKey()) -> Int { all()[day] ?? 0 }
 
     /// Only for the App Store screenshots (demo mode).
-    static func replace(_ log: [String: Int]) { defaults.set(log, forKey: key) }
+    static func replace(_ log: [String: Int]) { memory = log }
 
     /// A threshold was passed: today is at least [minutes].
     static func record(_ minutes: Int, at date: Date = Date()) {

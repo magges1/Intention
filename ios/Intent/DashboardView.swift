@@ -228,7 +228,7 @@ struct DashboardView: View {
     }
 
     private func status(_ i: Intention) -> String {
-        if let w = model.state.activeWindow { return t("closed_until", timeAndDate(w.endDate())) }
+        if !Demo.on, let w = model.state.activeWindow { return t("closed_until", timeAndDate(w.endDate())) }
         if i.isOpen, let until = i.openUntil { return t("open_until", clock(until)) }
         if i.left > 0 { return t("left_of", i.left, i.opensPerDay) + " " + t("per_day") }
         return t("closed_until", timeAndDate(Calendar.current.startOfDay(for: Date()).addingTimeInterval(86_400)))
@@ -252,7 +252,7 @@ struct DashboardView: View {
                             Image(systemName: "moon.fill").foregroundStyle(Color.brandViolet)
                             Text(w.label).font(.body.weight(.semibold))
                             Spacer()
-                            if w.isActive(now) { Text(t("in_progress")).font(.footnote.weight(.semibold)).foregroundStyle(Color.good) }
+                            if w.isActive(now) && !Demo.on { Text(t("in_progress")).font(.footnote.weight(.semibold)).foregroundStyle(Color.good) }
                         }
                         .padding(16)
                         .contentShape(Rectangle())
